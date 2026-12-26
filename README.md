@@ -1,11 +1,35 @@
-<div align="center">
+# Flashback Shop
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+**by Mahesh Ravi**
 
-  <h1>Built with AI Studio</h2>
+A nostalgic, skeuomorphic CRT television console that plays curated YouTube playlists by decade (`1980`–`2020`) with a built-in analog side tuner, synthesized static transitions, scanline/glare effects, and a bottom-left broadcast title super.
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+## Quick Deploy (GitHub + Vercel)
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+No environment variables or backend server are required.
 
-</div>
+1. **Push to GitHub** (use the AI Studio GitHub button, or push this folder to a new GitHub repository).
+2. **Import into Vercel:**
+   - Go to [vercel.com/new](https://vercel.com/new) and select your GitHub repository.
+   - Vercel automatically detects Vite via `vercel.json` (`npm run build` → `dist`).
+   - Click **Deploy**.
+
+## Local Development
+
+```bash
+npm install
+npm run dev
+```
+
+## Editing Playlists
+
+Open `src/App.tsx` and edit the `DECADE_PLAYLISTS` object at the top of the file. Each entry supports:
+
+```ts
+{
+  id: "YOUTUBE_VIDEO_ID",
+  title: "Show / Movie / Ad / Song Title",
+  category: "TV Show" | "Movie" | "News" | "Product" | "Music Video",
+  start: 0 // Start timestamp in seconds
+}
+```

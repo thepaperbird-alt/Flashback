@@ -1,0 +1,6 @@
+{
+  "name": "RetroTube CRT",
+  "description": "A nostalgic late-1990s virtual CRT television simulator that plays curated YouTube playlists by decade with static channel transitions, Web Audio effects, and a tactile remote control.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
