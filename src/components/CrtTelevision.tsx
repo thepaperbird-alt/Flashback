@@ -95,7 +95,24 @@ export function CrtTelevision({
             {controlPanel}
 
             {/* Deep Molded Recessed CRT Glass Tube Well */}
-            <div className="crt-tube-well tv-screen-well relative min-w-0 flex-1 rounded-[18px] p-2.5 sm:rounded-[24px] sm:p-4">
+            <div className="crt-tube-well tv-screen-well relative min-w-0 flex-1 flex-col rounded-[18px] px-2.5 pt-2 pb-2.5 sm:rounded-[24px] sm:px-4 sm:pt-2.5 sm:pb-4">
+              {/* Etched Metallic Top-Bezel Nameplate */}
+              <div className="mb-1.5 flex items-center justify-center sm:mb-2">
+                <div className="etched-bezel-title flex items-center justify-center gap-2 rounded-[2px] border border-black/75 px-4 py-0.5 sm:gap-2.5 sm:px-6 sm:py-[3px]">
+                  <span
+                    aria-hidden="true"
+                    className="h-1 w-1 rounded-full bg-[#24201b] shadow-[0_1px_0_rgba(255,245,220,0.4)]"
+                  />
+                  <h1 className="etched-bezel-lettering font-display text-[11px] font-bold tracking-[0.28em] uppercase select-none sm:text-[13px]">
+                    RetroTube
+                  </h1>
+                  <span
+                    aria-hidden="true"
+                    className="h-1 w-1 rounded-full bg-[#24201b] shadow-[0_1px_0_rgba(255,245,220,0.4)]"
+                  />
+                </div>
+              </div>
+
               {/* Actual Bulbous Curved Glass Tube Aperture */}
               <div
                 className={`crt-chrome-ring tv-screen-aperture relative overflow-hidden rounded-[22px] bg-[#060605] sm:rounded-[34px] ${
@@ -307,19 +324,16 @@ export function CrtTelevision({
               <div className="chassis-vents h-2.5 w-14 rounded-xs border border-black/75 sm:w-20" />
             </div>
 
-            {/* Center: Riveted Brushed-Brass Brand Plaque */}
-            <div className="brand-plaque relative flex items-center justify-center rounded-[3px] border border-[#3e2f1a] px-4 py-1 sm:px-6">
-              <span
-                aria-hidden="true"
-                className="mr-2 h-1.5 w-1.5 rounded-full bg-[#3d2d17]/70 shadow-[inset_0_1px_1px_rgba(0,0,0,0.8)]"
-              />
-              <span className="font-display text-xs font-bold tracking-[0.26em] text-[#22190c] drop-shadow-[0_1px_0_rgba(255,248,225,0.45)] sm:text-sm">
-                RETROTUBE
+            {/* Center: Subtle Molded Hardware Trim Strip */}
+            <div
+              aria-hidden="true"
+              className="flex items-center gap-2.5 opacity-80"
+            >
+              <span className="h-[2px] w-6 rounded-full bg-black/75 shadow-[0_1px_0_rgba(255,240,215,0.12)] sm:w-10" />
+              <span className="font-mono text-[8.5px] tracking-[0.22em] text-[#a79c89] sm:text-[9px]">
+                COLOR CRT · HI-FI
               </span>
-              <span
-                aria-hidden="true"
-                className="ml-2 h-1.5 w-1.5 rounded-full bg-[#3d2d17]/70 shadow-[inset_0_1px_1px_rgba(0,0,0,0.8)]"
-              />
+              <span className="h-[2px] w-6 rounded-full bg-black/75 shadow-[0_1px_0_rgba(255,240,215,0.12)] sm:w-10" />
             </div>
 
             {/* Right: Smoked Acrylic IR Window & Physical Jewel Power Lamp */}

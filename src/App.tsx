@@ -1011,8 +1011,8 @@ export default function App() {
     const pick = Math.floor(Math.random() * DECADE_KEYS.length);
     return DECADE_KEYS[pick];
   });
-  const [activeChannel, setActiveChannel] = useState<ChannelFilter>('ALL');
-  const [shuffleEnabled, setShuffleEnabled] = useState(true);
+  const [activeChannel] = useState<ChannelFilter>('ALL');
+  const [shuffleEnabled] = useState(true);
   const [rotationCycle, setRotationCycle] = useState<number>(() =>
     getRotationCycle()
   );
@@ -1532,49 +1532,6 @@ export default function App() {
     [activeChannel, isPoweredOn, rotationCycle, shuffleEnabled, tuneToQueuePosition]
   );
 
-  const handleSelectChannel = useCallback(
-    (channel: ChannelFilter) => {
-      unlockRetroAudio();
-      consecutiveErrorsRef.current = 0;
-      setActiveChannel(channel);
-
-      const latestCycle = getRotationCycle();
-      if (latestCycle !== rotationCycle) {
-        setRotationCycle(latestCycle);
-      }
-      const rebuilt = {} as Record<DecadeKey, number[]>;
-      for (const decade of DECADE_KEYS) {
-        rebuilt[decade] = getFilteredIndices(
-          decade,
-          channel,
-          shuffleEnabled,
-          latestCycle
-        );
-      }
-      setQueuesByDecade(rebuilt);
-
-      if (!isPoweredOn) {
-        setIsPoweredOn(true);
-        setPowerTransition('turning-on');
-        if (powerTimerRef.current) window.clearTimeout(powerTimerRef.current);
-        powerTimerRef.current = window.setTimeout(() => {
-          setPowerTransition('idle');
-        }, 480);
-      }
-
-      tuneToQueuePosition(
-        activeDecade,
-        rebuilt[activeDecade],
-        0,
-        channelShortLabel(channel),
-        'green',
-        STATIC_DURATION_MS,
-        true
-      );
-    },
-    [activeDecade, isPoweredOn, rotationCycle, shuffleEnabled, tuneToQueuePosition]
-  );
-
   const handleNextChannel = useCallback(() => {
     unlockRetroAudio();
     if (!isPoweredOn) return;
@@ -1677,52 +1634,6 @@ export default function App() {
     }
   }, [crtFilterEnabled, isPoweredOn, showOsd]);
 
-  const handleToggleShuffle = useCallback(() => {
-    unlockRetroAudio();
-    playRemoteClick();
-    const nextShuffle = !shuffleEnabled;
-    setShuffleEnabled(nextShuffle);
-
-    const latestCycle = getRotationCycle();
-    if (latestCycle !== rotationCycle) {
-      setRotationCycle(latestCycle);
-    }
-
-    setQueuesByDecade((prev) => {
-      const updated = {} as Record<DecadeKey, number[]>;
-      for (const decade of DECADE_KEYS) {
-        if (decade === activeDecade && prev[decade].length > 0) {
-          const currentIdx = prev[decade][queuePosition % prev[decade].length];
-          const rebuilt = getFilteredIndices(
-            decade,
-            activeChannel,
-            nextShuffle,
-            latestCycle
-          ).filter((idx) => idx !== currentIdx);
-          updated[decade] = [currentIdx, ...rebuilt];
-        } else {
-          updated[decade] = getFilteredIndices(
-            decade,
-            activeChannel,
-            nextShuffle,
-            latestCycle
-          );
-        }
-      }
-      return updated;
-    });
-    setQueuePosition(0);
-
-    if (isPoweredOn) {
-      showOsd(
-        nextShuffle ? 'SHUFFLE ON' : 'SHUFFLE OFF',
-        nextShuffle ? 'RANDOM ORDER' : 'SEQUENTIAL',
-        nextShuffle ? 'amber' : 'green',
-        2000
-      );
-    }
-  }, [activeChannel, activeDecade, isPoweredOn, queuePosition, rotationCycle, showOsd, shuffleEnabled]);
-
   return (
     <div className="relative min-h-screen w-full overflow-x-hidden bg-[#0b0a09] text-zinc-100">
       {/* Ambient Late-1990s Living Room Wall & Walnut Console Background */}
@@ -1737,17 +1648,7 @@ export default function App() {
       </div>
 
       {/* Main Living-Room Stage — Pure Physical Woodgrain TV Console */}
-      <main className="tv-stage-main relative z-10 mx-auto flex min-h-screen w-full flex-col items-center justify-center px-3 py-5 sm:px-6 sm:py-6">
-        <header className="tv-page-header mb-4 flex flex-col items-center text-center sm:mb-5">
-          <h1 className="font-display text-2xl font-bold tracking-[0.12em] text-[#efe5cf] drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)] sm:text-3xl">
-            RetroTube
-          </h1>
-          <p className="mt-0.5 font-mono text-[11px] tracking-[0.16em] text-[#c7b38d] drop-shadow-[0_1px_6px_rgba(0,0,0,0.9)] sm:text-xs">
-            by Mahesh Ravi
-          </p>
-          <PWAInstallButton />
-        </header>
-
+      <main className="tv-stage-main relative z-10 mx-auto flex min-h-screen w-full flex-col items-center justify-center px-3 py-4 sm:px-6 sm:py-6">
         <section
           aria-label="Television console"
           className="flex w-full flex-col items-center"
@@ -1758,23 +1659,17 @@ export default function App() {
               <RemoteControl
                 decades={DECADE_KEYS}
                 activeDecade={activeDecade}
-                activeChannel={activeChannel}
                 isPoweredOn={isPoweredOn}
                 isMuted={isMuted}
-                isPlaying={isPlaying}
                 crtFilterEnabled={crtFilterEnabled}
-                shuffleEnabled={shuffleEnabled}
                 onTogglePower={handleTogglePower}
                 onToggleMute={handleToggleMute}
                 onSelectDecade={handleSelectDecade}
-                onSelectChannel={handleSelectChannel}
                 onNextChannel={handleNextChannel}
                 onPrevChannel={handlePrevChannel}
                 onVolumeUp={handleVolumeUp}
                 onVolumeDown={handleVolumeDown}
-                onTogglePlayPause={handleTogglePlayPause}
                 onToggleCrtFx={handleToggleCrtFx}
-                onToggleShuffle={handleToggleShuffle}
               />
             }
             isPoweredOn={isPoweredOn}
@@ -1794,6 +1689,10 @@ export default function App() {
             onScreenClick={handleScreenClick}
           />
         </section>
+
+        <div className="tv-page-header mt-2 flex justify-center">
+          <PWAInstallButton />
+        </div>
       </main>
     </div>
   );

@@ -194,6 +194,44 @@
     inset 0 -1px 1px rgba(45, 32, 16, 0.65);
 }
 
+/* Etched metallic top-bezel brand plate above the CRT screen */
+.etched-bezel-title {
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.025) 0px,
+      rgba(255, 255, 255, 0.025) 1px,
+      transparent 2px
+    ),
+    linear-gradient(
+      180deg,
+      #8e887d 0%,
+      #6a655c 28%,
+      #4a463f 68%,
+      #605b52 100%
+    );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 232, 0.45),
+    inset 0 -1px 1px rgba(0, 0, 0, 0.82),
+    0 1px 3px rgba(0, 0, 0, 0.92),
+    0 0 0 1px rgba(10, 9, 8, 0.95);
+}
+
+.etched-bezel-lettering {
+  color: #191612;
+  text-shadow:
+    0 1px 0 rgba(242, 232, 210, 0.52),
+    0 -1px 1px rgba(0, 0, 0, 0.75);
+}
+
+/* Engraved credit line resting on the faceplate just above the tuner panel */
+.panel-credit-engraved {
+  color: #cfc1a6;
+  text-shadow:
+    0 1px 1px rgba(0, 0, 0, 0.92),
+    0 -1px 0 rgba(255, 244, 224, 0.14);
+}
+
 /* Tactile molded mechanical push-buttons */
 .mech-btn {
   background: linear-gradient(180deg, #4b4741 0%, #373430 52%, #282522 100%);
@@ -496,14 +534,14 @@
 .tv-tuner-grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 0.75rem;
+  gap: 0.625rem;
 }
 
 @media (min-width: 640px) {
   .tv-tuner-grid {
-    grid-template-columns: auto 1fr 1fr;
+    grid-template-columns: auto 1fr auto;
     align-items: stretch;
-    gap: 0.875rem;
+    gap: 0.75rem;
   }
 }
 
@@ -517,13 +555,14 @@
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: 0.5rem;
 }
 
 @media (min-width: 640px) {
   .tv-power-row {
     flex-direction: column;
-    justify-content: space-between;
+    justify-content: center;
+    gap: 0.5rem;
   }
 }
 
@@ -533,61 +572,63 @@
   gap: 0.375rem;
 }
 
+.tv-control-col {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 @media (min-width: 640px) {
-  .tv-decade-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  .tv-control-col {
+    flex-direction: column;
+    justify-content: center;
   }
 }
 
-.tv-channel-grid {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 0.375rem;
-}
-
-/* Desktop wide monitors: built-in tuner sits inside the LEFT panel */
+/* Desktop wide monitors: slim built-in tuner sits inside the LEFT panel */
 @media (min-width: 1280px) and (hover: hover) and (pointer: fine) {
   .tv-console-body {
     flex-direction: row;
-    gap: 1.25rem;
+    gap: 1rem;
   }
 
   .tv-tuner-aside {
-    width: 242px;
+    width: 132px;
   }
 
   .tv-tuner-grid {
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
+    gap: 0.625rem;
   }
 
   .tv-power-row {
     flex-direction: row;
+    justify-content: space-between;
     border-bottom: 1px solid rgba(0, 0, 0, 0.7);
-    padding-bottom: 0.75rem;
+    padding-bottom: 0.625rem;
     box-shadow: 0 1px 0 rgba(255, 240, 215, 0.08);
   }
 
   .tv-decade-band-wrap {
     border-left: 0;
     border-right: 0;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.7);
     padding-left: 0;
     padding-right: 0;
+    padding-bottom: 0.625rem;
+    box-shadow: 0 1px 0 rgba(255, 240, 215, 0.08);
   }
 
   .tv-decade-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: 1fr;
+    gap: 0.35rem;
   }
 
-  .tv-decade-last {
-    grid-column: span 2 / span 2;
-    justify-content: center;
-    gap: 0.625rem;
-  }
-
-  .tv-channel-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .tv-control-col {
+    flex-direction: column;
+    gap: 0.5rem;
   }
 
   .tv-speaker-right {
@@ -618,8 +659,9 @@
 
   .tv-screen-well {
     display: flex;
-    justify-content: center;
-    padding: 0.5rem;
+    flex-direction: column;
+    align-items: center;
+    padding: 0.45rem 0.5rem 0.5rem;
   }
 
   .tv-screen-aperture {
@@ -655,14 +697,15 @@
 
   .tv-screen-well {
     display: flex;
-    justify-content: center;
-    padding: 0.35rem;
+    flex-direction: column;
+    align-items: center;
+    padding: 0.3rem 0.35rem 0.35rem;
     border-radius: 12px;
   }
 
   .tv-screen-aperture {
     width: auto;
-    height: calc(100dvh - 38px);
+    height: calc(100dvh - 64px);
     max-width: 100%;
     aspect-ratio: 4 / 3;
     border-radius: 14px;
