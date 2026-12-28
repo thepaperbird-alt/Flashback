@@ -1,4 +1,4 @@
-import type { ReactNode, RefObject } from 'react';
+import { useEffect, useState, type ReactNode, type RefObject } from 'react';
 import { StaticNoiseCanvas } from './StaticNoiseCanvas';
 
 export interface OsdMessage {
@@ -55,6 +55,21 @@ export function CrtTelevision({
   onScreenClick,
 }: CrtTelevisionProps) {
   const progressPct = Math.min(100, (elapsedSeconds / maxSeconds) * 100);
+  const [isTitleVisible, setIsTitleVisible] = useState(true);
+
+  useEffect(() => {
+    if (!isPoweredOn || isStaticActive || noSignal) {
+      setIsTitleVisible(false);
+      return;
+    }
+
+    setIsTitleVisible(true);
+    const fadeTimer = window.setTimeout(() => {
+      setIsTitleVisible(false);
+    }, 3200);
+
+    return () => window.clearTimeout(fadeTimer);
+  }, [decadeLabel, isPoweredOn, isStaticActive, noSignal, videoTitle]);
 
   return (
     <div className="relative flex w-full flex-col items-center">
@@ -216,7 +231,10 @@ export function CrtTelevision({
                 {isPoweredOn && !isStaticActive && !noSignal && (
                   <div
                     aria-label="Now playing title"
-                    className="pointer-events-none absolute bottom-4 left-4 z-30 max-w-[78%] select-none sm:bottom-6 sm:left-6 sm:max-w-[74%]"
+                    aria-hidden={!isTitleVisible}
+                    className={`pointer-events-none absolute bottom-4 left-4 z-30 max-w-[78%] transition-opacity duration-700 ease-out select-none sm:bottom-6 sm:left-6 sm:max-w-[74%] ${
+                      isTitleVisible ? 'opacity-100' : 'opacity-0'
+                    }`}
                   >
                     <div className="broadcast-super overflow-hidden rounded-[2px] border border-white/10 pr-5 pl-3 py-1.5 sm:py-2">
                       <p className="font-osd text-[20px] leading-[1.08] tracking-wide text-[#f6f1e4] sm:text-[26px] truncate">
