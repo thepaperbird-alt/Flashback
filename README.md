@@ -23,7 +23,7 @@ npm run dev
 
 ## Editing Playlists
 
-Open `src/App.tsx` and edit the `DECADE_PLAYLISTS` object at the top of the file. RetroTube automatically rotates a fresh slice of clips into each decade and category every 3 days while retiring older entries from the active lineup. Each entry supports:
+Open `src/App.tsx` and edit the `DECADE_PLAYLISTS` object at the top of the file. RetroTube automatically rotates a fresh slice of clips into each decade and category every day while retiring older entries from the active lineup. Each entry supports:
 
 ```ts
 {

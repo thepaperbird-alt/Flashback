@@ -817,7 +817,7 @@ export const DECADE_PLAYLISTS: Record<DecadeKey, PlaylistItem[]> = {
 const DECADE_KEYS: DecadeKey[] = ['1980', '1990', '2000', '2010', '2020'];
 const MAX_PLAYBACK_SECONDS = 300; // 5-minute cap per video
 const STATIC_DURATION_MS = 800; // 0.8s static transition
-const REFRESH_INTERVAL_MS = 3 * 24 * 60 * 60 * 1000; // Rotate lineup every 3 days
+const REFRESH_INTERVAL_MS = 24 * 60 * 60 * 1000; // Rotate lineup every day
 const RECOVERABLE_YT_ERROR_CODES = new Set([2, 5, 100, 101, 150]);
 
 interface YTPlayerInstance {
@@ -904,9 +904,9 @@ function getRotationCycle(timestampMs = Date.now()): number {
 }
 
 /**
- * Selects the active 3-day broadcast lineup for a decade.
+ * Selects the active daily broadcast lineup for a decade.
  * Each category uses a sliding window so new clips rotate in while older ones
- * rotate out automatically every 3 days.
+ * rotate out automatically every day.
  */
 function getActiveRotationIndices(decade: DecadeKey, cycle: number): number[] {
   const list = DECADE_PLAYLISTS[decade];
@@ -1090,7 +1090,7 @@ export default function App() {
     total: currentQueue.length,
   });
 
-  // Automatically refresh queues whenever a new 3-day rotation cycle begins
+  // Automatically refresh queues whenever a new daily rotation cycle begins
   useEffect(() => {
     const checkRotationRollover = () => {
       const latestCycle = getRotationCycle();
