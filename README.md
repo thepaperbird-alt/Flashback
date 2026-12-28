@@ -1,4 +1,4 @@
-# Flashback Shop
+# RetroTube
 
 **by Mahesh Ravi**
 
@@ -23,13 +23,13 @@ npm run dev
 
 ## Editing Playlists
 
-Open `src/App.tsx` and edit the `DECADE_PLAYLISTS` object at the top of the file. Each entry supports:
+Open `src/App.tsx` and edit the `DECADE_PLAYLISTS` object at the top of the file. RetroTube automatically rotates a fresh slice of clips into each decade and category every 3 days while retiring older entries from the active lineup. Each entry supports:
 
 ```ts
 {
   id: "YOUTUBE_VIDEO_ID",
   title: "Show / Movie / Ad / Song Title",
-  category: "TV Show" | "Movie" | "News" | "Product" | "Music Video",
+  category: "TV Show" | "Movie Scene" | "Trailer" | "Commercial" | "Stand-Up" | "Comedy Skit" | "News" | "Music Video" | "Gag Reel",
   start: 0 // Start timestamp in seconds
 }
 ```

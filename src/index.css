@@ -97,10 +97,10 @@
 /* Thin polished chrome inner tube trim ring */
 .crt-chrome-ring {
   box-shadow:
-    0 0 0 1px rgba(255, 245, 228, 0.22),
+    0 0 0 1px rgba(255, 245, 228, 0.2),
     0 0 0 3px #0c0b0a,
-    inset 0 0 36px rgba(0, 0, 0, 0.95),
-    inset 0 3px 12px rgba(255, 255, 255, 0.07);
+    inset 0 0 26px rgba(0, 0, 0, 0.65),
+    inset 0 3px 10px rgba(255, 255, 255, 0.05);
 }
 
 /* Tactile brushed dark-bakelite recessed tuner panel (left side of TV) */
@@ -285,68 +285,68 @@
    CRT SCREEN EFFECTS & BROADCAST SUPER
    ========================================================================== */
 
-/* CRT Aperture-Grille Scanlines Overlay */
+/* CRT Aperture-Grille Scanlines Overlay (subtle) */
 .crt-scanlines {
   background-image:
     repeating-linear-gradient(
       to bottom,
       rgba(0, 0, 0, 0) 0px,
       rgba(0, 0, 0, 0) 2px,
-      rgba(0, 0, 0, 0.3) 3px,
-      rgba(0, 0, 0, 0.3) 4px
+      rgba(0, 0, 0, 0.14) 3px,
+      rgba(0, 0, 0, 0.14) 4px
     ),
     repeating-linear-gradient(
       to right,
-      rgba(255, 0, 0, 0.035) 0px,
-      rgba(0, 255, 0, 0.025) 1px,
-      rgba(0, 120, 255, 0.035) 2px,
+      rgba(255, 0, 0, 0.015) 0px,
+      rgba(0, 255, 0, 0.01) 1px,
+      rgba(0, 120, 255, 0.015) 2px,
       transparent 3px
     );
   background-size: 100% 4px, 3px 100%;
 }
 
-/* Bulbous curved CRT glass glare, room window reflection & corner vignette */
+/* Subtle curved CRT glass reflection & soft corner vignette */
 .crt-glass-glare {
   background:
-    /* Heavy curved corner darkening */
+    /* Soft curved corner darkening */
     radial-gradient(
-      ellipse 116% 96% at 50% 48%,
-      rgba(255, 255, 255, 0) 52%,
-      rgba(0, 0, 0, 0.36) 78%,
-      rgba(0, 0, 0, 0.88) 100%
+      ellipse 122% 102% at 50% 48%,
+      rgba(255, 255, 255, 0) 58%,
+      rgba(0, 0, 0, 0.18) 82%,
+      rgba(0, 0, 0, 0.56) 100%
     ),
-    /* Soft curved dome highlight top-left */
+    /* Faint curved dome highlight top-left */
     radial-gradient(
-      ellipse 60% 34% at 24% 12%,
-      rgba(255, 248, 232, 0.13) 0%,
-      rgba(255, 248, 232, 0.03) 55%,
+      ellipse 56% 30% at 24% 12%,
+      rgba(255, 248, 232, 0.065) 0%,
+      rgba(255, 248, 232, 0.015) 55%,
       transparent 100%
     ),
-    /* Subtle diagonal studio glass sweep */
+    /* Gentle diagonal studio glass sweep */
     linear-gradient(
       130deg,
-      rgba(255, 252, 244, 0.08) 0%,
-      rgba(255, 252, 244, 0.02) 20%,
+      rgba(255, 252, 244, 0.04) 0%,
+      rgba(255, 252, 244, 0.01) 20%,
       rgba(255, 255, 255, 0) 36%,
-      rgba(255, 255, 255, 0) 80%,
-      rgba(255, 245, 225, 0.03) 100%
+      rgba(255, 255, 255, 0) 82%,
+      rgba(255, 245, 225, 0.015) 100%
     );
 }
 
 @keyframes crtFlicker {
-  0% { opacity: 0.96; }
-  6% { opacity: 0.92; }
-  12% { opacity: 0.98; }
-  22% { opacity: 0.94; }
-  38% { opacity: 0.99; }
-  55% { opacity: 0.95; }
-  74% { opacity: 0.98; }
-  88% { opacity: 0.93; }
-  100% { opacity: 0.96; }
+  0% { opacity: 0.99; }
+  8% { opacity: 0.97; }
+  16% { opacity: 1; }
+  28% { opacity: 0.98; }
+  44% { opacity: 1; }
+  62% { opacity: 0.975; }
+  78% { opacity: 0.995; }
+  90% { opacity: 0.98; }
+  100% { opacity: 0.99; }
 }
 
 .crt-flicker {
-  animation: crtFlicker 3.2s infinite steps(1, end);
+  animation: crtFlicker 4.2s infinite steps(1, end);
 }
 
 @keyframes crtHumBar {
@@ -358,12 +358,12 @@
   background: linear-gradient(
     to bottom,
     transparent 0%,
-    rgba(255, 248, 230, 0.025) 45%,
-    rgba(255, 248, 230, 0.05) 50%,
-    rgba(255, 248, 230, 0.02) 55%,
+    rgba(255, 248, 230, 0.01) 45%,
+    rgba(255, 248, 230, 0.02) 50%,
+    rgba(255, 248, 230, 0.008) 55%,
     transparent 100%
   );
-  animation: crtHumBar 8.5s linear infinite;
+  animation: crtHumBar 11s linear infinite;
 }
 
 @keyframes crtPowerOffLine {
@@ -541,14 +541,8 @@
 
 .tv-channel-grid {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 0.375rem;
-}
-
-@media (min-width: 640px) {
-  .tv-channel-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
 }
 
 /* Desktop wide monitors: built-in tuner sits inside the LEFT panel */
@@ -590,6 +584,10 @@
     grid-column: span 2 / span 2;
     justify-content: center;
     gap: 0.625rem;
+  }
+
+  .tv-channel-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .tv-speaker-right {

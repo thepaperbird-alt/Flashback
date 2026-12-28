@@ -14,6 +14,7 @@ import {
   type ChannelFilter,
   type DecadeKey,
 } from './components/RemoteControl';
+import { PWAInstallButton } from './components/PWAInstallButton';
 import {
   playChannelStatic,
   playPowerClick,
@@ -26,16 +27,21 @@ import {
    Each entry:
      id       — YouTube video ID (the part after ?v= in the URL)
      title    — Display name shown in the bottom-left broadcast super
-     category — "TV Show" | "Movie" | "News" | "Product" | "Music Video"
+     category — "TV Show" | "Movie Scene" | "Trailer" | "Commercial" |
+                "Stand-Up" | "Comedy Skit" | "News" | "Music Video" | "Gag Reel"
      start    — Start timestamp in seconds (e.g. 120 starts at 2:00)
    ========================================================================== */
 
 export type VideoCategory =
   | 'TV Show'
-  | 'Movie'
+  | 'Movie Scene'
+  | 'Trailer'
+  | 'Commercial'
+  | 'Stand-Up'
+  | 'Comedy Skit'
   | 'News'
-  | 'Product'
-  | 'Music Video';
+  | 'Music Video'
+  | 'Gag Reel';
 
 export interface PlaylistItem {
   id: string;
@@ -46,39 +52,115 @@ export interface PlaylistItem {
 
 export const DECADE_PLAYLISTS: Record<DecadeKey, PlaylistItem[]> = {
   '1980': [
-    // Products & Commercials
+    // TV Shows & Sitcoms
     {
-      id: 'ErwS24cBZPc',
-      title: 'Apple Macintosh "1984" Commercial',
-      category: 'Product',
+      id: '7KtAgAMzaeg',
+      title: 'Cheers — Opening Credits',
+      category: 'TV Show',
       start: 0,
     },
     {
-      id: 'CSkyp2UwTOE',
-      title: 'Coca-Cola Classic Commercial (1985)',
-      category: 'Product',
+      id: 'UAO2JBjRRBk',
+      title: 'The A-Team — Opening Theme',
+      category: 'TV Show',
       start: 0,
     },
-    // Movie Clips
+    // Movie Scenes
     {
       id: 'FWG3Dfss3Jc',
       title: 'Back to the Future — "88 MPH" DeLorean Scene',
-      category: 'Movie',
+      category: 'Movie Scene',
       start: 0,
     },
     {
       id: '9Yz89ILeWjY',
       title: 'E.T. the Extra-Terrestrial — Flying Bikes',
-      category: 'Movie',
+      category: 'Movie Scene',
       start: 0,
     },
     {
-      id: 'U71BvFM7Wpw',
-      title: 'Back to the Future (1985) Trailer',
-      category: 'Movie',
+      id: 'UpEbGV-mjq0',
+      title: 'Back to the Future — First Time Travel Scene',
+      category: 'Movie Scene',
       start: 0,
     },
-    // News Broadcasts
+    {
+      id: 'JqfGB0ofyN8',
+      title: 'E.T. the Extra-Terrestrial — Flying Bikes (4K)',
+      category: 'Movie Scene',
+      start: 0,
+    },
+    {
+      id: 'wryzpBI7yLs',
+      title: 'The Breakfast Club (1985) — Detention Scene',
+      category: 'Movie Scene',
+      start: 0,
+    },
+    // Movie Trailers
+    {
+      id: 'U71BvFM7Wpw',
+      title: 'Back to the Future (1985) Trailer',
+      category: 'Trailer',
+      start: 0,
+    },
+    {
+      id: 'wQAljlSmjC8',
+      title: 'Ghostbusters (1984) Official Trailer',
+      category: 'Trailer',
+      start: 0,
+    },
+    {
+      id: 'Rh_BJXG1-44',
+      title: 'Raiders of the Lost Ark (1981) Trailer',
+      category: 'Trailer',
+      start: 0,
+    },
+    // Ads & Commercials
+    {
+      id: 'ErwS24cBZPc',
+      title: 'Apple Macintosh "1984" Commercial',
+      category: 'Commercial',
+      start: 0,
+    },
+    {
+      id: 'CSkyp2UwTOE',
+      title: 'Coca-Cola Classic Commercial (1985)',
+      category: 'Commercial',
+      start: 0,
+    },
+    // Stand-Up Comedy
+    {
+      id: 'Ft4kEk5CHrE',
+      title: 'Eddie Murphy — Delirious "Ice Cream Truck" (1983)',
+      category: 'Stand-Up',
+      start: 0,
+    },
+    {
+      id: 'FtTHfOBbYuk',
+      title: 'Robin Williams — A Night at the Met (1986)',
+      category: 'Stand-Up',
+      start: 0,
+    },
+    {
+      id: 'X9Ap6LCMBu0',
+      title: 'An Evening with Robin Williams (1983)',
+      category: 'Stand-Up',
+      start: 0,
+    },
+    // SNL & Comedy Skits
+    {
+      id: 'xeSwrFKFNFw',
+      title: "SNL — James Brown's Celebrity Hot Tub Party (1983)",
+      category: 'Comedy Skit',
+      start: 0,
+    },
+    {
+      id: 'YGZYGbBIGvI',
+      title: 'SNL — The Church Lady (1986)',
+      category: 'Comedy Skit',
+      start: 0,
+    },
+    // News Bites
     {
       id: 'PJtiPRDIqtI',
       title: 'MTV Original Launch Broadcast (1981)',
@@ -95,19 +177,6 @@ export const DECADE_PLAYLISTS: Record<DecadeKey, PlaylistItem[]> = {
       id: 'DsBF5Uf_T3g',
       title: 'Challenger Coverage — CBS 60 Minutes (1986)',
       category: 'News',
-      start: 0,
-    },
-    // TV Show Clips
-    {
-      id: '7KtAgAMzaeg',
-      title: 'Cheers — Opening Credits',
-      category: 'TV Show',
-      start: 0,
-    },
-    {
-      id: 'UAO2JBjRRBk',
-      title: 'The A-Team — Opening Theme',
-      category: 'TV Show',
       start: 0,
     },
     // Music Videos
@@ -129,28 +198,22 @@ export const DECADE_PLAYLISTS: Record<DecadeKey, PlaylistItem[]> = {
       category: 'Music Video',
       start: 0,
     },
+    // Funny & Gag Reels
+    {
+      id: 'MKqoGuQmOoM',
+      title: 'The Carol Burnett Show — Classic Bloopers',
+      category: 'Gag Reel',
+      start: 0,
+    },
+    {
+      id: 'mLwMdBEmjcY',
+      title: 'The Golden Girls — Bloopers & Outtakes',
+      category: 'Gag Reel',
+      start: 0,
+    },
   ],
   '1990': [
-    // Products & Commercials
-    {
-      id: 'P0AJM6HMYjM',
-      title: 'Microsoft Windows 95 Launch — "Start Me Up"',
-      category: 'Product',
-      start: 0,
-    },
-    {
-      id: 'CVd_NyQ7-Aw',
-      title: 'Windows 95 Launch TV Commercial',
-      category: 'Product',
-      start: 0,
-    },
-    {
-      id: '5sMBhDv4sik',
-      title: 'Apple "Think Different" Commercial (1997)',
-      category: 'Product',
-      start: 0,
-    },
-    // TV Show Clips
+    // TV Shows & Sitcoms
     {
       id: '1WpQN6W0Opc',
       title: 'The Fresh Prince of Bel-Air — Intro',
@@ -163,26 +226,96 @@ export const DECADE_PLAYLISTS: Record<DecadeKey, PlaylistItem[]> = {
       category: 'TV Show',
       start: 0,
     },
-    // Movie Clips & Trailers
+    {
+      id: 's2TyVQGoCYo',
+      title: 'Friends — Opening Theme Intro',
+      category: 'TV Show',
+      start: 0,
+    },
+    // Movie Scenes
+    {
+      id: 'Rc_i5TKdmhs',
+      title: 'Jurassic Park (1993) — T-Rex Escapes the Paddock',
+      category: 'Movie Scene',
+      start: 0,
+    },
+    {
+      id: 'o5qXCzknxn8',
+      title: "Pulp Fiction (1994) — Jack Rabbit Slim's Dance",
+      category: 'Movie Scene',
+      start: 0,
+    },
+    {
+      id: 'SdCFfRw27Jg',
+      title: 'The Shawshank Redemption (1994) — Rain Scene',
+      category: 'Movie Scene',
+      start: 0,
+    },
+    // Movie Trailers
     {
       id: 'vKQi3bBA1y8',
       title: 'The Matrix (1999) Theatrical Trailer',
-      category: 'Movie',
+      category: 'Trailer',
       start: 0,
     },
     {
       id: 's7EdQ4FqbhY',
       title: 'Pulp Fiction (1994) Theatrical Trailer',
-      category: 'Movie',
+      category: 'Trailer',
       start: 0,
     },
     {
       id: 'bx46tthKXmc',
       title: 'Jurassic Park (1993) Theatrical Trailer',
-      category: 'Movie',
+      category: 'Trailer',
       start: 0,
     },
-    // News Broadcasts
+    // Ads & Commercials
+    {
+      id: 'P0AJM6HMYjM',
+      title: 'Microsoft Windows 95 Launch — "Start Me Up"',
+      category: 'Commercial',
+      start: 0,
+    },
+    {
+      id: 'CVd_NyQ7-Aw',
+      title: 'Windows 95 Launch TV Commercial',
+      category: 'Commercial',
+      start: 0,
+    },
+    {
+      id: '5sMBhDv4sik',
+      title: 'Apple "Think Different" Commercial (1997)',
+      category: 'Commercial',
+      start: 0,
+    },
+    // Stand-Up Comedy
+    {
+      id: '9NrnJGFlJBE',
+      title: "George Carlin — Jammin' in New York (1992)",
+      category: 'Stand-Up',
+      start: 0,
+    },
+    {
+      id: 'eootxTTyr10',
+      title: 'Dave Chappelle — Live at Just For Laughs (1993)',
+      category: 'Stand-Up',
+      start: 0,
+    },
+    // SNL & Comedy Skits
+    {
+      id: 'Xv2VIEY9-A8',
+      title: 'SNL — Matt Foley: Van Down By The River (1993)',
+      category: 'Comedy Skit',
+      start: 0,
+    },
+    {
+      id: 'Byg3GBbd8Rs',
+      title: 'SNL — Matt Foley: Scaring Kids Straight',
+      category: 'Comedy Skit',
+      start: 0,
+    },
+    // News Bites
     {
       id: 'HPYH4dcLOA4',
       title: 'Nelson Mandela Walks Free — AP News (1990)',
@@ -202,40 +335,28 @@ export const DECADE_PLAYLISTS: Record<DecadeKey, PlaylistItem[]> = {
       category: 'Music Video',
       start: 0,
     },
+    {
+      id: '6hzrDeceEKc',
+      title: 'Oasis — Wonderwall',
+      category: 'Music Video',
+      start: 0,
+    },
+    // Funny & Gag Reels
+    {
+      id: 'V6OmVK3ucI4',
+      title: 'Seinfeld — Bloopers Where Nobody Could Stop Laughing',
+      category: 'Gag Reel',
+      start: 0,
+    },
+    {
+      id: 'VlQW5vk2B-s',
+      title: 'Seinfeld — Bloopers That Ruined Every Scene',
+      category: 'Gag Reel',
+      start: 0,
+    },
   ],
   '2000': [
-    // Products & Launches
-    {
-      id: 'Mc_FiHTITHE',
-      title: 'Steve Jobs Unveils the Original iPod (2001)',
-      category: 'Product',
-      start: 0,
-    },
-    {
-      id: 'MnrJzXM7a6o',
-      title: 'Steve Jobs Unveils the Original iPhone (2007)',
-      category: 'Product',
-      start: 0,
-    },
-    {
-      id: '2UXS6DBD6g0',
-      title: 'Sony Bravia "Bouncy Balls" Commercial (2005)',
-      category: 'Product',
-      start: 0,
-    },
-    {
-      id: '_ve4M4UsJQo',
-      title: 'Honda "Cog" Commercial (2003)',
-      category: 'Product',
-      start: 0,
-    },
-    {
-      id: 'JJmqCKtJnxM',
-      title: 'Budweiser "Wassup?" Super Bowl Ad (2000)',
-      category: 'Product',
-      start: 0,
-    },
-    // TV Show Clips
+    // TV Shows & Sitcoms
     {
       id: '9Ht_GI2zOxo',
       title: 'The Office — "Fire Drill" Cold Open',
@@ -254,14 +375,90 @@ export const DECADE_PLAYLISTS: Record<DecadeKey, PlaylistItem[]> = {
       category: 'TV Show',
       start: 0,
     },
-    // Movie Clips & Trailers
+    // Movie Scenes
+    {
+      id: 'votcOf5cYCM',
+      title: "The Dark Knight (2008) — Joker's Pencil Trick",
+      category: 'Movie Scene',
+      start: 0,
+    },
+    {
+      id: 'vqQmTyOHTsw',
+      title: 'Superbad (2007) — McLovin Fake ID Scene',
+      category: 'Movie Scene',
+      start: 0,
+    },
+    // Movie Trailers
     {
       id: 'V75dMMIW2B4',
       title: 'The Lord of the Rings: Fellowship of the Ring',
-      category: 'Movie',
+      category: 'Trailer',
       start: 0,
     },
-    // News Broadcasts
+    {
+      id: 'EXeTwQWrcwY',
+      title: 'The Dark Knight (2008) — Official Trailer',
+      category: 'Trailer',
+      start: 0,
+    },
+    // Ads & Commercials
+    {
+      id: 'Mc_FiHTITHE',
+      title: 'Steve Jobs Unveils the Original iPod (2001)',
+      category: 'Commercial',
+      start: 0,
+    },
+    {
+      id: 'MnrJzXM7a6o',
+      title: 'Steve Jobs Unveils the Original iPhone (2007)',
+      category: 'Commercial',
+      start: 0,
+    },
+    {
+      id: '2UXS6DBD6g0',
+      title: 'Sony Bravia "Bouncy Balls" Commercial (2005)',
+      category: 'Commercial',
+      start: 0,
+    },
+    {
+      id: '_ve4M4UsJQo',
+      title: 'Honda "Cog" Commercial (2003)',
+      category: 'Commercial',
+      start: 0,
+    },
+    {
+      id: 'JJmqCKtJnxM',
+      title: 'Budweiser "Wassup?" Super Bowl Ad (2000)',
+      category: 'Commercial',
+      start: 0,
+    },
+    // Stand-Up Comedy
+    {
+      id: '14NQIq4SrmY',
+      title: 'Robin Williams — Live on Broadway "Golf" (2002)',
+      category: 'Stand-Up',
+      start: 0,
+    },
+    {
+      id: 'bSRT1a_lGJ0',
+      title: 'Mitch Hedberg — Classic Stand-Up',
+      category: 'Stand-Up',
+      start: 0,
+    },
+    // SNL & Comedy Skits
+    {
+      id: 'cVsQLlk-T0s',
+      title: 'SNL — More Cowbell (2000)',
+      category: 'Comedy Skit',
+      start: 0,
+    },
+    {
+      id: '4trBQseIkkc',
+      title: "Chappelle's Show — Rick James Sketch",
+      category: 'Comedy Skit',
+      start: 0,
+    },
+    // News Bites
     {
       id: '8sHRwBKBiMY',
       title: 'NASA Spirit Rover Lands on Mars (2004)',
@@ -281,28 +478,28 @@ export const DECADE_PLAYLISTS: Record<DecadeKey, PlaylistItem[]> = {
       category: 'Music Video',
       start: 0,
     },
+    {
+      id: 'PWgvGjAhvIw',
+      title: 'OutKast — Hey Ya!',
+      category: 'Music Video',
+      start: 0,
+    },
+    // Funny & Gag Reels
+    {
+      id: '_OBlgSz8sSM',
+      title: 'Charlie Bit My Finger (2007)',
+      category: 'Gag Reel',
+      start: 0,
+    },
+    {
+      id: 'dMH0bHeiRNg',
+      title: 'Evolution of Dance (2006)',
+      category: 'Gag Reel',
+      start: 0,
+    },
   ],
   '2010': [
-    // Products & Launches
-    {
-      id: 'zZtWlSDvb_k',
-      title: 'Steve Jobs Unveils the Original iPad (2010)',
-      category: 'Product',
-      start: 0,
-    },
-    {
-      id: 'iS-1tDfLxRQ',
-      title: 'Nintendo Switch Reveal Trailer (2016)',
-      category: 'Product',
-      start: 0,
-    },
-    {
-      id: 'idezBPUPi74',
-      title: 'Old Spice — The Man Your Man Could Smell Like',
-      category: 'Product',
-      start: 0,
-    },
-    // TV Show Clips
+    // TV Shows & Sitcoms
     {
       id: 'fYrCQRFcGIk',
       title: 'Breaking Bad — "I Am the One Who Knocks"',
@@ -321,20 +518,78 @@ export const DECADE_PLAYLISTS: Record<DecadeKey, PlaylistItem[]> = {
       category: 'TV Show',
       start: 0,
     },
-    // Movie Clips & Trailers
+    // Movie Scenes
+    {
+      id: 'v2H1s9gj5DA',
+      title: 'Interstellar (2014) — Docking Scene',
+      category: 'Movie Scene',
+      start: 0,
+    },
+    {
+      id: '87zCgfIccXM',
+      title: 'Interstellar (2014) — Spinning Station Docking',
+      category: 'Movie Scene',
+      start: 0,
+    },
+    // Movie Trailers
     {
       id: 'YoHD9XEInc0',
       title: 'Inception (2010) Official Trailer',
-      category: 'Movie',
+      category: 'Trailer',
       start: 0,
     },
     {
       id: 'g4Hbz2jLxvQ',
       title: 'Spider-Man: Into the Spider-Verse Trailer',
-      category: 'Movie',
+      category: 'Trailer',
       start: 0,
     },
-    // News Broadcasts
+    // Ads & Commercials
+    {
+      id: 'zZtWlSDvb_k',
+      title: 'Steve Jobs Unveils the Original iPad (2010)',
+      category: 'Commercial',
+      start: 0,
+    },
+    {
+      id: 'iS-1tDfLxRQ',
+      title: 'Nintendo Switch Reveal Trailer (2016)',
+      category: 'Commercial',
+      start: 0,
+    },
+    {
+      id: 'idezBPUPi74',
+      title: 'Old Spice — The Man Your Man Could Smell Like',
+      category: 'Commercial',
+      start: 0,
+    },
+    // Stand-Up Comedy
+    {
+      id: 'eWrKf5ik1i4',
+      title: 'John Mulaney — Stand-Up Clip',
+      category: 'Stand-Up',
+      start: 0,
+    },
+    {
+      id: '_I9eTiqPxoU',
+      title: 'Kevin Hart — Stand-Up Clip',
+      category: 'Stand-Up',
+      start: 0,
+    },
+    // SNL & Comedy Skits
+    {
+      id: 'Dd7FixvoKBw',
+      title: 'Key & Peele — Substitute Teacher',
+      category: 'Comedy Skit',
+      start: 0,
+    },
+    {
+      id: 'crkB3yYXPU0',
+      title: 'SNL — Haunted Elevator ft. David S. Pumpkins (2016)',
+      category: 'Comedy Skit',
+      start: 0,
+    },
+    // News Bites
     {
       id: 'wbSwFU6tY1c',
       title: 'SpaceX Falcon Heavy Landing (2018)',
@@ -354,22 +609,34 @@ export const DECADE_PLAYLISTS: Record<DecadeKey, PlaylistItem[]> = {
       category: 'Music Video',
       start: 0,
     },
+    {
+      id: 'ZbZSe6N_BXs',
+      title: 'Pharrell Williams — Happy',
+      category: 'Music Video',
+      start: 0,
+    },
+    // Funny & Gag Reels
+    {
+      id: 'cbfxi4_NQGM',
+      title: "Parks and Recreation — Chris Pratt's Best Bloopers",
+      category: 'Gag Reel',
+      start: 0,
+    },
+    {
+      id: 'xT50yB4RO0E',
+      title: 'Parks and Recreation — Best of the Bloopers',
+      category: 'Gag Reel',
+      start: 0,
+    },
+    {
+      id: 'dxeaCPHOImw',
+      title: 'Brooklyn Nine-Nine — Season 1 Bloopers',
+      category: 'Gag Reel',
+      start: 0,
+    },
   ],
   '2020': [
-    // Products & Launches
-    {
-      id: 'VylbCYwXfB4',
-      title: 'Introducing Apple Vision Pro (2023)',
-      category: 'Product',
-      start: 0,
-    },
-    {
-      id: 'RkC0l4iekYo',
-      title: 'PlayStation 5 Hardware Reveal (2020)',
-      category: 'Product',
-      start: 0,
-    },
-    // TV Show Clips
+    // TV Shows & Sitcoms
     {
       id: '8iTeG7JdS9E',
       title: 'Succession — Opening Credits Theme',
@@ -394,26 +661,108 @@ export const DECADE_PLAYLISTS: Record<DecadeKey, PlaylistItem[]> = {
       category: 'TV Show',
       start: 0,
     },
-    // Movie Clips & Trailers
+    // Movie Scenes
+    {
+      id: 'IXbnzEHZDPg',
+      title: 'Top Gun: Maverick — Low-Altitude Test Run',
+      category: 'Movie Scene',
+      start: 0,
+    },
+    {
+      id: 'RT3zGuKkf7M',
+      title: 'Dune: Part Two — Raid on the Spice Harvester',
+      category: 'Movie Scene',
+      start: 0,
+    },
+    {
+      id: '2HSKZhb3J_M',
+      title: "Dune: Part Two — Sandworms vs. Emperor's Army",
+      category: 'Movie Scene',
+      start: 0,
+    },
+    {
+      id: '5-E3nq8NaXQ',
+      title: 'Everything Everywhere All at Once — Fanny Pack Fight',
+      category: 'Movie Scene',
+      start: 0,
+    },
+    {
+      id: 'iH6i8_eteuw',
+      title: 'Barbie (2023) — Featured Scene',
+      category: 'Movie Scene',
+      start: 0,
+    },
+    // Movie Trailers
     {
       id: '8g18jFHCLXk',
       title: 'Dune (2021) Official Trailer',
-      category: 'Movie',
+      category: 'Trailer',
       start: 0,
     },
     {
       id: 'uYPbbksJxIg',
       title: 'Oppenheimer Official Trailer',
-      category: 'Movie',
+      category: 'Trailer',
       start: 0,
     },
     {
       id: 'cqGjhVJWtEg',
       title: 'Spider-Man: Across the Spider-Verse Trailer',
-      category: 'Movie',
+      category: 'Trailer',
       start: 0,
     },
-    // News Broadcasts
+    // Ads & Commercials
+    {
+      id: 'VylbCYwXfB4',
+      title: 'Introducing Apple Vision Pro (2023)',
+      category: 'Commercial',
+      start: 0,
+    },
+    {
+      id: 'RkC0l4iekYo',
+      title: 'PlayStation 5 Hardware Reveal (2020)',
+      category: 'Commercial',
+      start: 0,
+    },
+    {
+      id: 'q5D55G7Ejs8',
+      title: 'Apple M2 MacBook Air Reveal (WWDC 2022)',
+      category: 'Commercial',
+      start: 0,
+    },
+    // Stand-Up Comedy
+    {
+      id: 'pGUhBzSgOxw',
+      title: 'Nate Bargatze — Stand-Up Highlights',
+      category: 'Stand-Up',
+      start: 0,
+    },
+    {
+      id: 'oagNYHB3Kzk',
+      title: 'Taylor Tomlinson — Stand-Up Compilation',
+      category: 'Stand-Up',
+      start: 0,
+    },
+    // SNL & Comedy Skits
+    {
+      id: 'JYqfVE-fykk',
+      title: "SNL — Washington's Dream ft. Nate Bargatze",
+      category: 'Comedy Skit',
+      start: 0,
+    },
+    {
+      id: 'VJ62EfUKI3w',
+      title: "SNL — Washington's Dream 2",
+      category: 'Comedy Skit',
+      start: 0,
+    },
+    {
+      id: 'vsUmiB30Q8A',
+      title: 'SNL — David Pumpkins Returns',
+      category: 'Comedy Skit',
+      start: 0,
+    },
+    // News Bites
     {
       id: '4czjS9h4Fpg',
       title: 'NASA Perseverance Lands on Mars (2021)',
@@ -439,6 +788,25 @@ export const DECADE_PLAYLISTS: Record<DecadeKey, PlaylistItem[]> = {
       category: 'Music Video',
       start: 0,
     },
+    {
+      id: 'TUVcZfQe-Kw',
+      title: 'Dua Lipa — Levitating',
+      category: 'Music Video',
+      start: 0,
+    },
+    // Funny & Gag Reels
+    {
+      id: 'goRMpE8w3XI',
+      title: 'Ted Lasso — Bloopers & Gag Reel',
+      category: 'Gag Reel',
+      start: 0,
+    },
+    {
+      id: 'UqQcPlB6V30',
+      title: 'Succession — Bloopers & Outtakes',
+      category: 'Gag Reel',
+      start: 0,
+    },
   ],
 };
 
@@ -449,6 +817,7 @@ export const DECADE_PLAYLISTS: Record<DecadeKey, PlaylistItem[]> = {
 const DECADE_KEYS: DecadeKey[] = ['1980', '1990', '2000', '2010', '2020'];
 const MAX_PLAYBACK_SECONDS = 300; // 5-minute cap per video
 const STATIC_DURATION_MS = 800; // 0.8s static transition
+const REFRESH_INTERVAL_MS = 3 * 24 * 60 * 60 * 1000; // Rotate lineup every 3 days
 const RECOVERABLE_YT_ERROR_CODES = new Set([2, 5, 100, 101, 150]);
 
 interface YTPlayerInstance {
@@ -530,20 +899,68 @@ function loadYouTubeIframeApi(): Promise<YTNamespace> {
   return ytApiPromise;
 }
 
+function getRotationCycle(timestampMs = Date.now()): number {
+  return Math.floor(timestampMs / REFRESH_INTERVAL_MS);
+}
+
+/**
+ * Selects the active 3-day broadcast lineup for a decade.
+ * Each category uses a sliding window so new clips rotate in while older ones
+ * rotate out automatically every 3 days.
+ */
+function getActiveRotationIndices(decade: DecadeKey, cycle: number): number[] {
+  const list = DECADE_PLAYLISTS[decade];
+  const byCategory = new Map<VideoCategory, number[]>();
+
+  list.forEach((item, idx) => {
+    const group = byCategory.get(item.category);
+    if (group) {
+      group.push(idx);
+    } else {
+      byCategory.set(item.category, [idx]);
+    }
+  });
+
+  const activeSet = new Set<number>();
+  for (const group of byCategory.values()) {
+    const count = group.length;
+    if (count <= 1) {
+      group.forEach((idx) => activeSet.add(idx));
+      continue;
+    }
+
+    const activeCount =
+      count === 2 ? 1 : Math.max(1, Math.ceil(count * 0.65));
+    const offset = ((cycle % count) + count) % count;
+
+    for (let i = 0; i < activeCount; i++) {
+      activeSet.add(group[(offset + i) % count]);
+    }
+  }
+
+  return Array.from(activeSet).sort((a, b) => a - b);
+}
+
 function getFilteredIndices(
   decade: DecadeKey,
   channel: ChannelFilter,
-  shuffle: boolean
+  shuffle: boolean,
+  cycle = getRotationCycle()
 ): number[] {
   const list = DECADE_PLAYLISTS[decade];
-  const matched = list
-    .map((item, idx) => ({ item, idx }))
-    .filter(({ item }) => channel === 'ALL' || item.category === channel)
-    .map(({ idx }) => idx);
+  const rotatingIndices = getActiveRotationIndices(decade, cycle);
 
-  // Fallback to all items in the decade if a category happens to be empty
+  const matched = rotatingIndices.filter(
+    (idx) => channel === 'ALL' || list[idx].category === channel
+  );
+
+  // Fallback to all rotating items, then full decade list if empty
   const indices =
-    matched.length > 0 ? matched : Array.from({ length: list.length }, (_, i) => i);
+    matched.length > 0
+      ? [...matched]
+      : rotatingIndices.length > 0
+        ? [...rotatingIndices]
+        : Array.from({ length: list.length }, (_, i) => i);
 
   if (!shuffle) return indices;
   for (let i = indices.length - 1; i > 0; i--) {
@@ -563,14 +980,22 @@ function channelShortLabel(channel: ChannelFilter): string {
   switch (channel) {
     case 'TV Show':
       return 'TV';
-    case 'Movie':
-      return 'FILM';
+    case 'Movie Scene':
+      return 'SCENE';
+    case 'Trailer':
+      return 'TRLR';
+    case 'Commercial':
+      return 'ADS';
+    case 'Stand-Up':
+      return 'STND';
+    case 'Comedy Skit':
+      return 'SKIT';
     case 'News':
       return 'NEWS';
-    case 'Product':
-      return 'PROD';
     case 'Music Video':
       return 'MUSIC';
+    case 'Gag Reel':
+      return 'GAGS';
     default:
       return 'ALL';
   }
@@ -588,16 +1013,22 @@ export default function App() {
   });
   const [activeChannel, setActiveChannel] = useState<ChannelFilter>('ALL');
   const [shuffleEnabled, setShuffleEnabled] = useState(true);
+  const [rotationCycle, setRotationCycle] = useState<number>(() =>
+    getRotationCycle()
+  );
   const [queuePosition, setQueuePosition] = useState(0);
   const [queuesByDecade, setQueuesByDecade] = useState<
     Record<DecadeKey, number[]>
-  >(() => ({
-    '1980': getFilteredIndices('1980', 'ALL', true),
-    '1990': getFilteredIndices('1990', 'ALL', true),
-    '2000': getFilteredIndices('2000', 'ALL', true),
-    '2010': getFilteredIndices('2010', 'ALL', true),
-    '2020': getFilteredIndices('2020', 'ALL', true),
-  }));
+  >(() => {
+    const cycle = getRotationCycle();
+    return {
+      '1980': getFilteredIndices('1980', 'ALL', true, cycle),
+      '1990': getFilteredIndices('1990', 'ALL', true, cycle),
+      '2000': getFilteredIndices('2000', 'ALL', true, cycle),
+      '2010': getFilteredIndices('2010', 'ALL', true, cycle),
+      '2020': getFilteredIndices('2020', 'ALL', true, cycle),
+    };
+  });
 
   const [volume, setVolume] = useState(60);
   const [isMuted, setIsMuted] = useState(false);
@@ -658,6 +1089,35 @@ export default function App() {
     video: currentVideo,
     total: currentQueue.length,
   });
+
+  // Automatically refresh queues whenever a new 3-day rotation cycle begins
+  useEffect(() => {
+    const checkRotationRollover = () => {
+      const latestCycle = getRotationCycle();
+      if (latestCycle === rotationCycle) return;
+      setRotationCycle(latestCycle);
+      setQueuesByDecade(() => {
+        const refreshed = {} as Record<DecadeKey, number[]>;
+        for (const decade of DECADE_KEYS) {
+          refreshed[decade] = getFilteredIndices(
+            decade,
+            activeChannel,
+            shuffleEnabled,
+            latestCycle
+          );
+        }
+        return refreshed;
+      });
+      setQueuePosition(0);
+    };
+
+    const intervalId = window.setInterval(checkRotationRollover, 60 * 60 * 1000);
+    window.addEventListener('visibilitychange', checkRotationRollover);
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener('visibilitychange', checkRotationRollover);
+    };
+  }, [activeChannel, rotationCycle, shuffleEnabled]);
 
   const showOsd = useCallback(
     (
@@ -883,7 +1343,7 @@ export default function App() {
                 const total = queues[decade].length;
                 consecutiveErrorsRef.current += 1;
                 console.warn(
-                  `[Flashback Shop] Skipping unplayable video (error ${code})`
+                  `[RetroTube] Skipping unplayable video (error ${code})`
                 );
 
                 if (consecutiveErrorsRef.current >= total) {
@@ -1045,7 +1505,16 @@ export default function App() {
         }, 480);
       }
 
-      const freshQueue = getFilteredIndices(decade, activeChannel, shuffleEnabled);
+      const latestCycle = getRotationCycle();
+      if (latestCycle !== rotationCycle) {
+        setRotationCycle(latestCycle);
+      }
+      const freshQueue = getFilteredIndices(
+        decade,
+        activeChannel,
+        shuffleEnabled,
+        latestCycle
+      );
       setQueuesByDecade((prev) => ({
         ...prev,
         [decade]: freshQueue,
@@ -1060,7 +1529,7 @@ export default function App() {
         true
       );
     },
-    [activeChannel, isPoweredOn, shuffleEnabled, tuneToQueuePosition]
+    [activeChannel, isPoweredOn, rotationCycle, shuffleEnabled, tuneToQueuePosition]
   );
 
   const handleSelectChannel = useCallback(
@@ -1069,9 +1538,18 @@ export default function App() {
       consecutiveErrorsRef.current = 0;
       setActiveChannel(channel);
 
+      const latestCycle = getRotationCycle();
+      if (latestCycle !== rotationCycle) {
+        setRotationCycle(latestCycle);
+      }
       const rebuilt = {} as Record<DecadeKey, number[]>;
       for (const decade of DECADE_KEYS) {
-        rebuilt[decade] = getFilteredIndices(decade, channel, shuffleEnabled);
+        rebuilt[decade] = getFilteredIndices(
+          decade,
+          channel,
+          shuffleEnabled,
+          latestCycle
+        );
       }
       setQueuesByDecade(rebuilt);
 
@@ -1094,7 +1572,7 @@ export default function App() {
         true
       );
     },
-    [activeDecade, isPoweredOn, shuffleEnabled, tuneToQueuePosition]
+    [activeDecade, isPoweredOn, rotationCycle, shuffleEnabled, tuneToQueuePosition]
   );
 
   const handleNextChannel = useCallback(() => {
@@ -1205,17 +1683,30 @@ export default function App() {
     const nextShuffle = !shuffleEnabled;
     setShuffleEnabled(nextShuffle);
 
+    const latestCycle = getRotationCycle();
+    if (latestCycle !== rotationCycle) {
+      setRotationCycle(latestCycle);
+    }
+
     setQueuesByDecade((prev) => {
       const updated = {} as Record<DecadeKey, number[]>;
       for (const decade of DECADE_KEYS) {
         if (decade === activeDecade && prev[decade].length > 0) {
           const currentIdx = prev[decade][queuePosition % prev[decade].length];
-          const rebuilt = getFilteredIndices(decade, activeChannel, nextShuffle).filter(
-            (idx) => idx !== currentIdx
-          );
+          const rebuilt = getFilteredIndices(
+            decade,
+            activeChannel,
+            nextShuffle,
+            latestCycle
+          ).filter((idx) => idx !== currentIdx);
           updated[decade] = [currentIdx, ...rebuilt];
         } else {
-          updated[decade] = getFilteredIndices(decade, activeChannel, nextShuffle);
+          updated[decade] = getFilteredIndices(
+            decade,
+            activeChannel,
+            nextShuffle,
+            latestCycle
+          );
         }
       }
       return updated;
@@ -1230,7 +1721,7 @@ export default function App() {
         2000
       );
     }
-  }, [activeChannel, activeDecade, isPoweredOn, queuePosition, showOsd, shuffleEnabled]);
+  }, [activeChannel, activeDecade, isPoweredOn, queuePosition, rotationCycle, showOsd, shuffleEnabled]);
 
   return (
     <div className="relative min-h-screen w-full overflow-x-hidden bg-[#0b0a09] text-zinc-100">
@@ -1249,11 +1740,12 @@ export default function App() {
       <main className="tv-stage-main relative z-10 mx-auto flex min-h-screen w-full flex-col items-center justify-center px-3 py-5 sm:px-6 sm:py-6">
         <header className="tv-page-header mb-4 flex flex-col items-center text-center sm:mb-5">
           <h1 className="font-display text-2xl font-bold tracking-[0.12em] text-[#efe5cf] drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)] sm:text-3xl">
-            Flashback Shop
+            RetroTube
           </h1>
           <p className="mt-0.5 font-mono text-[11px] tracking-[0.16em] text-[#c7b38d] drop-shadow-[0_1px_6px_rgba(0,0,0,0.9)] sm:text-xs">
             by Mahesh Ravi
           </p>
+          <PWAInstallButton />
         </header>
 
         <section

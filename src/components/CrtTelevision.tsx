@@ -295,8 +295,8 @@ export function CrtTelevision({
                 aria-hidden="true"
                 className="mr-2 h-1.5 w-1.5 rounded-full bg-[#3d2d17]/70 shadow-[inset_0_1px_1px_rgba(0,0,0,0.8)]"
               />
-              <span className="font-display text-xs font-bold tracking-[0.22em] text-[#22190c] drop-shadow-[0_1px_0_rgba(255,248,225,0.45)] sm:text-sm">
-                FLASHBACK SHOP
+              <span className="font-display text-xs font-bold tracking-[0.26em] text-[#22190c] drop-shadow-[0_1px_0_rgba(255,248,225,0.45)] sm:text-sm">
+                RETROTUBE
               </span>
               <span
                 aria-hidden="true"

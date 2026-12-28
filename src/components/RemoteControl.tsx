@@ -13,19 +13,27 @@ import {
 export type DecadeKey = '1980' | '1990' | '2000' | '2010' | '2020';
 export type ChannelFilter =
   | 'ALL'
-  | 'Product'
   | 'TV Show'
-  | 'Movie'
+  | 'Movie Scene'
+  | 'Trailer'
+  | 'Commercial'
+  | 'Stand-Up'
+  | 'Comedy Skit'
   | 'News'
-  | 'Music Video';
+  | 'Music Video'
+  | 'Gag Reel';
 
 const CHANNEL_BUTTONS: { key: ChannelFilter; label: string }[] = [
   { key: 'ALL', label: 'ALL' },
   { key: 'TV Show', label: 'TV' },
-  { key: 'Movie', label: 'FILM' },
+  { key: 'Movie Scene', label: 'SCENE' },
+  { key: 'Trailer', label: 'TRLR' },
+  { key: 'Commercial', label: 'ADS' },
+  { key: 'Stand-Up', label: 'STND' },
+  { key: 'Comedy Skit', label: 'SKIT' },
   { key: 'News', label: 'NEWS' },
-  { key: 'Product', label: 'PROD' },
   { key: 'Music Video', label: 'MUSIC' },
+  { key: 'Gag Reel', label: 'GAGS' },
 ];
 
 interface RemoteControlProps {
@@ -205,7 +213,7 @@ export function RemoteControl({
                       onClick={() => onSelectChannel(key)}
                       aria-label={`Filter channel to ${key === 'ALL' ? 'all categories' : key}`}
                       aria-pressed={isSelected}
-                      className={`flex h-7 cursor-pointer items-center justify-center rounded-[4px] border font-mono text-[9px] font-medium tracking-[0.04em] whitespace-nowrap focus-visible:outline-2 focus-visible:outline-amber-300 ${
+                      className={`flex h-7 cursor-pointer items-center justify-center rounded-[4px] border px-0.5 font-mono text-[9px] font-medium tracking-[0.02em] whitespace-nowrap focus-visible:outline-2 focus-visible:outline-amber-300 ${
                         isSelected
                           ? 'mech-btn-green border-emerald-400/55 text-[#7dff97]'
                           : 'mech-btn border-white/[0.08] text-[#cfc5b2] hover:text-white'
