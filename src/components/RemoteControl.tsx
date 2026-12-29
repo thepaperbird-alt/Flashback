@@ -2,6 +2,7 @@ import {
   ChevronDown,
   ChevronUp,
   Power,
+  Radio,
   Tv2,
   Volume2,
   VolumeX,
@@ -26,6 +27,8 @@ interface RemoteControlProps {
   isPoweredOn: boolean;
   isMuted: boolean;
   crtFilterEnabled: boolean;
+  isLiveMode: boolean;
+  isLiveConnected: boolean;
   onTogglePower: () => void;
   onToggleMute: () => void;
   onSelectDecade: (decade: DecadeKey) => void;
@@ -34,6 +37,7 @@ interface RemoteControlProps {
   onVolumeUp: () => void;
   onVolumeDown: () => void;
   onToggleCrtFx: () => void;
+  onOpenLiveTv: () => void;
 }
 
 export function RemoteControl({
@@ -42,6 +46,8 @@ export function RemoteControl({
   isPoweredOn,
   isMuted,
   crtFilterEnabled,
+  isLiveMode,
+  isLiveConnected,
   onTogglePower,
   onToggleMute,
   onSelectDecade,
@@ -50,6 +56,7 @@ export function RemoteControl({
   onVolumeUp,
   onVolumeDown,
   onToggleCrtFx,
+  onOpenLiveTv,
 }: RemoteControlProps) {
   return (
     <aside
@@ -75,7 +82,7 @@ export function RemoteControl({
             TUNER
           </span>
           <span className="font-mono text-[8.5px] tracking-[0.12em] text-[#8f8574] tabular-nums">
-            {isPoweredOn ? activeDecade : 'OFF'}
+            {!isPoweredOn ? 'OFF' : isLiveMode ? 'LIVE' : activeDecade}
           </span>
         </div>
 
@@ -134,7 +141,7 @@ export function RemoteControl({
 
             <div className="tv-decade-grid">
               {decades.map((decade) => {
-                const isActive = isPoweredOn && activeDecade === decade;
+                const isActive = isPoweredOn && !isLiveMode && activeDecade === decade;
                 return (
                   <button
                     key={decade}
@@ -217,23 +224,52 @@ export function RemoteControl({
               </div>
             </div>
 
-            {/* CRT FX Toggle */}
-            <button
-              type="button"
-              onClick={onToggleCrtFx}
-              aria-label={crtFilterEnabled ? 'Disable CRT filter' : 'Enable CRT filter'}
-              aria-pressed={crtFilterEnabled}
-              className={`flex h-8 w-16 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-[5px] border px-2 focus-visible:outline-2 focus-visible:outline-amber-300 sm:h-7 sm:w-full ${
-                crtFilterEnabled
-                  ? 'mech-btn-green border-emerald-400/50 text-[#72ff8e]'
-                  : 'mech-btn border-white/[0.1] text-[#cfc5b2]'
-              }`}
-            >
-              <Tv2 className="h-3 w-3" />
-              <span className="font-mono text-[7.5px] tracking-[0.06em] whitespace-nowrap">
-                CRT FX
-              </span>
-            </button>
+            {/* CRT FX & Live TV Buttons */}
+            <div className="tv-utility-pair">
+              <button
+                type="button"
+                onClick={onToggleCrtFx}
+                aria-label={crtFilterEnabled ? 'Disable CRT filter' : 'Enable CRT filter'}
+                aria-pressed={crtFilterEnabled}
+                className={`flex h-8 cursor-pointer items-center justify-center gap-1 rounded-[5px] border px-2 focus-visible:outline-2 focus-visible:outline-amber-300 sm:h-7 sm:w-full ${
+                  crtFilterEnabled
+                    ? 'mech-btn-green border-emerald-400/50 text-[#72ff8e]'
+                    : 'mech-btn border-white/[0.1] text-[#cfc5b2]'
+                }`}
+              >
+                <Tv2 className="h-3 w-3 shrink-0" />
+                <span className="font-mono text-[7.5px] tracking-[0.06em] whitespace-nowrap">
+                  CRT FX
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={onOpenLiveTv}
+                aria-label={
+                  isLiveMode
+                    ? 'Open Live TV channel guide'
+                    : isLiveConnected
+                      ? 'Switch to Live TV'
+                      : 'Set up Live TV'
+                }
+                aria-pressed={isLiveMode}
+                className={`flex h-8 cursor-pointer items-center justify-center gap-1 rounded-[5px] border px-2 focus-visible:outline-2 focus-visible:outline-amber-300 sm:h-7 sm:w-full ${
+                  isLiveMode && isPoweredOn
+                    ? 'mech-btn-lit border-[#ffe3a3]/80 text-[#261603]'
+                    : 'mech-btn border-white/[0.1] text-[#e6dfd2] hover:text-white'
+                }`}
+              >
+                <Radio
+                  className={`h-3 w-3 shrink-0 ${
+                    isLiveConnected && !isLiveMode ? 'text-[#ff7866]' : ''
+                  }`}
+                />
+                <span className="font-mono text-[7.5px] font-semibold tracking-[0.05em] whitespace-nowrap">
+                  LIVE TV
+                </span>
+              </button>
+            </div>
           </div>
         </div>
 

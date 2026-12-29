@@ -10,6 +10,7 @@ export interface OsdMessage {
 
 interface CrtTelevisionProps {
   playerContainerRef: RefObject<HTMLDivElement | null>;
+  livePlayerSlot?: ReactNode;
   controlPanel: ReactNode;
   isPoweredOn: boolean;
   powerTransition: 'idle' | 'turning-off' | 'turning-on';
@@ -19,6 +20,7 @@ interface CrtTelevisionProps {
   isMuted: boolean;
   isPlaying: boolean;
   noSignal: boolean;
+  isLiveMode: boolean;
   videoTitle: string;
   videoCategory: string;
   decadeLabel: string;
@@ -37,6 +39,7 @@ function formatClock(seconds: number): string {
 
 export function CrtTelevision({
   playerContainerRef,
+  livePlayerSlot,
   controlPanel,
   isPoweredOn,
   powerTransition,
@@ -46,6 +49,7 @@ export function CrtTelevision({
   isMuted,
   isPlaying,
   noSignal,
+  isLiveMode,
   videoTitle,
   videoCategory,
   decadeLabel,
@@ -124,7 +128,7 @@ export function CrtTelevision({
                     and bottom watermark behind the physical curved CRT bezel! */}
                 <div
                   className={`absolute inset-0 h-full w-full overflow-hidden transition-opacity duration-200 ${
-                    isPoweredOn && !noSignal
+                    isPoweredOn && !noSignal && !isLiveMode
                       ? 'opacity-100'
                       : 'pointer-events-none opacity-0'
                   }`}
@@ -136,6 +140,17 @@ export function CrtTelevision({
                       id="retrotube-yt-player"
                     />
                   </div>
+                </div>
+
+                {/* Live TV HLS Player Slot */}
+                <div
+                  className={`absolute inset-0 h-full w-full overflow-hidden bg-black transition-opacity duration-200 ${
+                    isPoweredOn && !noSignal && isLiveMode
+                      ? 'opacity-100'
+                      : 'pointer-events-none opacity-0'
+                  }`}
+                >
+                  {livePlayerSlot}
                 </div>
 
                 {/* Transparent Glass Click Shield:
@@ -262,21 +277,32 @@ export function CrtTelevision({
                         <span aria-hidden="true" className="text-zinc-500">
                           ·
                         </span>
-                        <span className="text-zinc-300">{decadeLabel}S</span>
-                        <span aria-hidden="true" className="text-zinc-500">
-                          ·
-                        </span>
-                        <span className="text-zinc-300 tabular-nums">
-                          {formatClock(elapsedSeconds)} / 5:00
-                        </span>
+                        {isLiveMode ? (
+                          <span className="inline-flex items-center gap-1.5 text-[#ff8678]">
+                            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#ff5a49]" />
+                            LIVE
+                          </span>
+                        ) : (
+                          <>
+                            <span className="text-zinc-300">{decadeLabel}S</span>
+                            <span aria-hidden="true" className="text-zinc-500">
+                              ·
+                            </span>
+                            <span className="text-zinc-300 tabular-nums">
+                              {formatClock(elapsedSeconds)} / 5:00
+                            </span>
+                          </>
+                        )}
                       </div>
-                      {/* Subtle broadcast segment progress hairline */}
-                      <div className="mt-1.5 h-[2px] w-full bg-white/15">
-                        <div
-                          className="h-full bg-[#f2c464]/90 transition-[width] duration-200 ease-linear"
-                          style={{ width: `${progressPct}%` }}
-                        />
-                      </div>
+                      {/* Subtle broadcast segment progress hairline (RetroTube decades only) */}
+                      {!isLiveMode && (
+                        <div className="mt-1.5 h-[2px] w-full bg-white/15">
+                          <div
+                            className="h-full bg-[#f2c464]/90 transition-[width] duration-200 ease-linear"
+                            style={{ width: `${progressPct}%` }}
+                          />
+                        </div>
+                      )}
                     </div>
                   </div>
                 )}

@@ -1,0 +1,78 @@
+{
+  "entities": {
+    "LiveTvConfig": {
+      "title": "LiveTvConfig",
+      "description": "Private Xtream Codes IPTV connection settings and last watched channel synced for an authenticated user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner (immutable).",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "serverUrl": {
+          "type": "string",
+          "description": "Validated http(s) Xtream IPTV server base URL without embedded credentials.",
+          "minLength": 8,
+          "maxLength": 500,
+          "pattern": "^https?://[^\\s@]+$"
+        },
+        "username": {
+          "type": "string",
+          "description": "Xtream IPTV account username.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "password": {
+          "type": "string",
+          "description": "Xtream IPTV account password stored privately for the signed-in owner.",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "lastChannelId": {
+          "type": "string",
+          "description": "Stream ID of the last tuned live TV channel.",
+          "minLength": 0,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]*$"
+        },
+        "lastChannelName": {
+          "type": "string",
+          "description": "Display name of the last tuned live TV channel.",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when settings were first saved (immutable)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when settings were last updated."
+        }
+      },
+      "required": [
+        "userId",
+        "serverUrl",
+        "username",
+        "password",
+        "lastChannelId",
+        "lastChannelName",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/liveTvSettings/{docId}": {
+      "schema": {
+        "$ref": "#/entities/LiveTvConfig"
+      },
+      "description": "Strictly owner-only private Xtream IPTV configuration document (docId: 'config')."
+    }
+  }
+}

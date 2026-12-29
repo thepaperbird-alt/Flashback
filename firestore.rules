@@ -1,0 +1,121 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable hardened helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidLiveTvConfig(data) {
+      return data.keys().hasAll([
+          'userId',
+          'serverUrl',
+          'username',
+          'password',
+          'lastChannelId',
+          'lastChannelName',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'serverUrl',
+          'username',
+          'password',
+          'lastChannelId',
+          'lastChannelName',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.userId is string
+        && data.userId == request.auth.uid
+        && data.userId.size() >= 1
+        && data.userId.size() <= 128
+        && data.userId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.serverUrl is string
+        && data.serverUrl.size() >= 8
+        && data.serverUrl.size() <= 500
+        && data.serverUrl.matches('^https?://[^\\s@]+$')
+        && data.username is string
+        && data.username.size() >= 1
+        && data.username.size() <= 128
+        && data.password is string
+        && data.password.size() >= 1
+        && data.password.size() <= 256
+        && data.lastChannelId is string
+        && data.lastChannelId.size() <= 64
+        && data.lastChannelId.matches('^[a-zA-Z0-9_\\-]*$')
+        && data.lastChannelName is string
+        && data.lastChannelName.size() <= 160
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Strictly owner-only private Xtream IPTV configuration
+    match /users/{userId}/liveTvSettings/{docId} {
+      allow get: if isValidId(userId) && docId == 'config' && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId)
+        && docId == 'config'
+        && isOwner(userId)
+        && isValidLiveTvConfig(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && docId == 'config'
+        && isOwner(userId)
+        && isValidLiveTvConfig(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update credentials and/or last channel
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'serverUrl',
+            'username',
+            'password',
+            'lastChannelId',
+            'lastChannelName',
+            'updatedAt'
+          ])
+          ||
+          // Action: Update last watched channel only
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'lastChannelId',
+            'lastChannelName',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if isValidId(userId) && docId == 'config' && isOwner(userId);
+    }
+  }
+}

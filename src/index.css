@@ -586,6 +586,25 @@
   }
 }
 
+.tv-utility-pair {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  width: 4.5rem;
+  flex-shrink: 0;
+}
+
+@media (min-width: 640px) {
+  .tv-utility-pair {
+    width: 100%;
+    flex-direction: row;
+  }
+
+  .tv-utility-pair > button {
+    flex: 1;
+  }
+}
+
 /* Desktop wide monitors: slim built-in tuner sits inside the LEFT panel */
 @media (min-width: 1280px) and (hover: hover) and (pointer: fine) {
   .tv-console-body {
@@ -629,6 +648,11 @@
   .tv-control-col {
     flex-direction: column;
     gap: 0.5rem;
+  }
+
+  .tv-utility-pair {
+    flex-direction: column;
+    width: 100%;
   }
 
   .tv-speaker-right {
