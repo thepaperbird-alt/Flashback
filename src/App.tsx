@@ -3,7 +3,15 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import livingRoomBg from './assets/images/retro_living_room_wall_1798283089556.jpg';
 import {
   CrtTelevision,
@@ -15,17 +23,9 @@ import {
   type DecadeKey,
 } from './components/RemoteControl';
 import { PWAInstallButton } from './components/PWAInstallButton';
-import { onAuthStateChanged } from 'firebase/auth';
-import { LiveTvModal, type LiveTvAuthUser } from './components/LiveTvModal';
+import type { LiveTvAuthUser } from './components/LiveTvModal';
 import { LiveStreamPlayer } from './components/LiveStreamPlayer';
-import { auth, signInWithGoogle, signOutAccount } from './firebase';
-import {
-  deleteSavedLiveTvConfig,
-  loadSavedLiveTvConfig,
-  saveLiveTvConfig,
-  updateSavedFavorites,
-  updateSavedLastChannel,
-} from './utils/liveTvSync';
+import type { SavedLiveTvConfig } from './utils/liveTvSync';
 import {
   buildXtreamStreamUrl,
   connectXtreamLiveTv,
@@ -40,6 +40,27 @@ import {
   playRemoteClick,
   unlockRetroAudio,
 } from './utils/retroAudio';
+
+const LiveTvModal = lazy(() =>
+  import('./components/LiveTvModal').then((m) => ({ default: m.LiveTvModal }))
+);
+
+let firebaseDepsPromise: Promise<{
+  authMod: typeof import('firebase/auth');
+  fb: typeof import('./firebase');
+  sync: typeof import('./utils/liveTvSync');
+}> | null = null;
+
+function loadFirebaseDeps() {
+  if (!firebaseDepsPromise) {
+    firebaseDepsPromise = Promise.all([
+      import('firebase/auth'),
+      import('./firebase'),
+      import('./utils/liveTvSync'),
+    ]).then(([authMod, fb, sync]) => ({ authMod, fb, sync }));
+  }
+  return firebaseDepsPromise;
+}
 
 /* ==========================================================================
    CURATED DECADE PLAYLISTS — EDIT OR SWAP IN YOUR OWN YOUTUBE IDS HERE
@@ -1096,6 +1117,7 @@ export default function App() {
   );
   const [favoriteChannelIds, setFavoriteChannelIds] = useState<string[]>([]);
   const [isLivePlaying, setIsLivePlaying] = useState(false);
+  const [hasSavedConfig, setHasSavedConfig] = useState(false);
   const [savedConfigHint, setSavedConfigHint] = useState<{
     serverUrl: string;
     username: string;
@@ -1122,6 +1144,7 @@ export default function App() {
   const isAdvancingRef = useRef(false);
   const authUserRef = useRef<LiveTvAuthUser | null>(null);
   const loadedFromAccountRef = useRef(false);
+  const savedConfigRef = useRef<SavedLiveTvConfig | null>(null);
   const restoredUidRef = useRef<string | null>(null);
   const lastPersistedChannelIdRef = useRef<string | null>(null);
   const lastPersistedFavoritesKeyRef = useRef<string>('');
@@ -1712,10 +1735,13 @@ export default function App() {
           return;
         }
         setIsLiveSyncing(true);
-        void updateSavedLastChannel(uid, {
-          id: channel.id,
-          name: channel.name,
-        })
+        void loadFirebaseDeps()
+          .then(({ sync }) =>
+            sync.updateSavedLastChannel(uid, {
+              id: channel.id,
+              name: channel.name,
+            })
+          )
           .then(() => {
             lastPersistedChannelIdRef.current = channel.id;
           })
@@ -1745,7 +1771,8 @@ export default function App() {
           return;
         }
         setIsLiveSyncing(true);
-        void updateSavedFavorites(uid, nextIds)
+        void loadFirebaseDeps()
+          .then(({ sync }) => sync.updateSavedFavorites(uid, nextIds))
           .then(() => {
             lastPersistedFavoritesKeyRef.current = nextKey;
           })
@@ -1760,179 +1787,170 @@ export default function App() {
     [cancelPendingFavoritesSave]
   );
 
-  // Subscribe to Firebase Auth and auto-restore saved Live TV playlist on sign-in
+  // Lazy-load Firebase Auth after first paint; fetch only tiny saved config (<1 KB)
+  // without downloading the full IPTV playlist until user clicks LIVE TV.
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
-      if (!firebaseUser) {
-        cancelPendingLastChannelSave();
-        cancelPendingFavoritesSave();
-        setAuthUser(null);
-        authUserRef.current = null;
-        setAuthReady(true);
-        setIsRestoringSaved(false);
-        restoredUidRef.current = null;
-        lastPersistedChannelIdRef.current = null;
-        lastPersistedFavoritesKeyRef.current = '';
+    let active = true;
+    let unsubscribe: (() => void) | null = null;
 
-        if (loadedFromAccountRef.current) {
-          loadedFromAccountRef.current = false;
-          setSavedConfigHint(null);
-          setLiveCreds(null);
-          setLiveCategories([]);
-          setLiveChannels([]);
-          setFavoriteChannelIds([]);
-          setActiveLiveChannelId(null);
-          setIsLivePlaying(false);
-          setLiveError(null);
-          if (stateRef.current.isLiveMode) {
-            setIsLiveMode(false);
-            liveVideoRef.current?.pause();
-            try {
-              playerRef.current?.playVideo();
-            } catch {
-              // Ignore
-            }
-          }
-        }
-        return;
-      }
+    const initTimer = window.setTimeout(() => {
+      void loadFirebaseDeps()
+        .then(({ authMod, fb, sync }) => {
+          if (!active) return;
+          unsubscribe = authMod.onAuthStateChanged(fb.auth, (firebaseUser) => {
+            if (!active) return;
+            if (!firebaseUser) {
+              cancelPendingLastChannelSave();
+              cancelPendingFavoritesSave();
+              setAuthUser(null);
+              authUserRef.current = null;
+              setAuthReady(true);
+              setIsRestoringSaved(false);
+              restoredUidRef.current = null;
+              savedConfigRef.current = null;
+              setHasSavedConfig(false);
+              lastPersistedChannelIdRef.current = null;
+              lastPersistedFavoritesKeyRef.current = '';
 
-      if (!firebaseUser.emailVerified) {
-        setAuthUser(null);
-        authUserRef.current = null;
-        setAuthReady(true);
-        setAuthError(
-          'Please sign in with a verified Google account to sync Live TV settings.'
-        );
-        return;
-      }
-
-      const nextUser: LiveTvAuthUser = {
-        uid: firebaseUser.uid,
-        displayName: firebaseUser.displayName,
-        email: firebaseUser.email,
-      };
-      setAuthUser(nextUser);
-      authUserRef.current = nextUser;
-      setAuthReady(true);
-      setAuthError(null);
-
-      if (restoredUidRef.current === firebaseUser.uid) {
-        return;
-      }
-      restoredUidRef.current = firebaseUser.uid;
-
-      void (async () => {
-        setIsRestoringSaved(true);
-        try {
-          const saved = await loadSavedLiveTvConfig(firebaseUser.uid);
-          if (authUserRef.current?.uid !== firebaseUser.uid) return;
-
-          if (!saved) {
-            // If user connected a session-only playlist before signing in, save it now
-            const sessionCreds = liveCredsRef.current;
-            const sessionChannels = liveChannelsRef.current;
-            const sessionFavorites = favoriteChannelIdsRef.current;
-            if (sessionCreds && sessionChannels.length > 0) {
-              const lineup = resolveLivePlaybackLineup(
-                sessionChannels,
-                sessionFavorites
-              ).channels;
-              const activeCh =
-                sessionChannels.find(
-                  (c) => c.id === activeLiveChannelIdRef.current
-                ) ??
-                lineup[0] ??
-                sessionChannels[0];
-              setIsLiveSyncing(true);
-              try {
-                await saveLiveTvConfig(
-                  firebaseUser.uid,
-                  sessionCreds,
-                  {
-                    id: activeCh.id,
-                    name: activeCh.name,
-                  },
-                  sessionFavorites
-                );
-                loadedFromAccountRef.current = true;
-                lastPersistedChannelIdRef.current = activeCh.id;
-                lastPersistedFavoritesKeyRef.current = sessionFavorites.join(',');
-                setSavedConfigHint({
-                  serverUrl: sessionCreds.serverUrl,
-                  username: sessionCreds.username,
-                });
-              } catch {
-                setAuthError(
-                  'Signed in, but could not save your current Live TV settings yet.'
-                );
-              } finally {
-                setIsLiveSyncing(false);
+              if (loadedFromAccountRef.current) {
+                loadedFromAccountRef.current = false;
+                setSavedConfigHint(null);
+                setLiveCreds(null);
+                setLiveCategories([]);
+                setLiveChannels([]);
+                setFavoriteChannelIds([]);
+                setActiveLiveChannelId(null);
+                setIsLivePlaying(false);
+                setLiveError(null);
+                if (stateRef.current.isLiveMode) {
+                  setIsLiveMode(false);
+                  liveVideoRef.current?.pause();
+                  try {
+                    playerRef.current?.playVideo();
+                  } catch {
+                    // Ignore
+                  }
+                }
               }
+              return;
             }
-            return;
-          }
 
-          loadedFromAccountRef.current = true;
-          setSavedConfigHint({
-            serverUrl: saved.serverUrl,
-            username: saved.username,
+            if (!firebaseUser.emailVerified) {
+              setAuthUser(null);
+              authUserRef.current = null;
+              setAuthReady(true);
+              setAuthError(
+                'Please sign in with a verified Google account to sync Live TV settings.'
+              );
+              return;
+            }
+
+            const nextUser: LiveTvAuthUser = {
+              uid: firebaseUser.uid,
+              displayName: firebaseUser.displayName,
+              email: firebaseUser.email,
+            };
+            setAuthUser(nextUser);
+            authUserRef.current = nextUser;
+            setAuthReady(true);
+            setAuthError(null);
+
+            if (restoredUidRef.current === firebaseUser.uid) {
+              return;
+            }
+            restoredUidRef.current = firebaseUser.uid;
+
+            void (async () => {
+              try {
+                const saved = await sync.loadSavedLiveTvConfig(firebaseUser.uid);
+                if (!active || authUserRef.current?.uid !== firebaseUser.uid) {
+                  return;
+                }
+
+                if (!saved) {
+                  // If user connected a session-only playlist before signing in, save it now
+                  const sessionCreds = liveCredsRef.current;
+                  const sessionChannels = liveChannelsRef.current;
+                  const sessionFavorites = favoriteChannelIdsRef.current;
+                  if (sessionCreds && sessionChannels.length > 0) {
+                    const lineup = resolveLivePlaybackLineup(
+                      sessionChannels,
+                      sessionFavorites
+                    ).channels;
+                    const activeCh =
+                      sessionChannels.find(
+                        (c) => c.id === activeLiveChannelIdRef.current
+                      ) ??
+                      lineup[0] ??
+                      sessionChannels[0];
+                    setIsLiveSyncing(true);
+                    try {
+                      await sync.saveLiveTvConfig(
+                        firebaseUser.uid,
+                        sessionCreds,
+                        {
+                          id: activeCh.id,
+                          name: activeCh.name,
+                        },
+                        sessionFavorites
+                      );
+                      loadedFromAccountRef.current = true;
+                      savedConfigRef.current = {
+                        ...sessionCreds,
+                        lastChannelId: activeCh.id,
+                        lastChannelName: activeCh.name,
+                        favoriteChannelIds: sessionFavorites,
+                      };
+                      setHasSavedConfig(true);
+                      lastPersistedChannelIdRef.current = activeCh.id;
+                      lastPersistedFavoritesKeyRef.current =
+                        sessionFavorites.join(',');
+                      setSavedConfigHint({
+                        serverUrl: sessionCreds.serverUrl,
+                        username: sessionCreds.username,
+                      });
+                    } catch {
+                      setAuthError(
+                        'Signed in, but could not save your current Live TV settings yet.'
+                      );
+                    } finally {
+                      setIsLiveSyncing(false);
+                    }
+                  }
+                  return;
+                }
+
+                loadedFromAccountRef.current = true;
+                savedConfigRef.current = saved;
+                setHasSavedConfig(true);
+                setSavedConfigHint({
+                  serverUrl: saved.serverUrl,
+                  username: saved.username,
+                });
+                setFavoriteChannelIds(saved.favoriteChannelIds);
+                lastPersistedChannelIdRef.current = saved.lastChannelId || null;
+                lastPersistedFavoritesKeyRef.current =
+                  saved.favoriteChannelIds.join(',');
+              } catch {
+                if (!active || authUserRef.current?.uid !== firebaseUser.uid) {
+                  return;
+                }
+                setAuthError(
+                  'Could not load your saved Live TV settings right now.'
+                );
+              }
+            })();
           });
-          setFavoriteChannelIds(saved.favoriteChannelIds);
-          lastPersistedChannelIdRef.current = saved.lastChannelId || null;
-          lastPersistedFavoritesKeyRef.current =
-            saved.favoriteChannelIds.join(',');
-
-          const result = await connectXtreamLiveTv({
-            serverUrl: saved.serverUrl,
-            username: saved.username,
-            password: saved.password,
-          });
-          if (authUserRef.current?.uid !== firebaseUser.uid) return;
-
-          const lineup = resolveLivePlaybackLineup(
-            result.channels,
-            saved.favoriteChannelIds
-          ).channels;
-          const restoredChannel =
-            (saved.lastChannelId
-              ? lineup.find((c) => c.id === saved.lastChannelId)
-              : undefined) ??
-            lineup[0] ??
-            result.channels[0];
-
-          setLiveCreds({
-            serverUrl: result.normalizedServerUrl,
-            username: saved.username.trim(),
-            password: saved.password,
-          });
-          setLiveCategories(result.categories);
-          setLiveChannels(result.channels);
-          setActiveLiveChannelId(restoredChannel?.id ?? null);
-          setLiveError(null);
-        } catch (err) {
-          if (authUserRef.current?.uid !== firebaseUser.uid) return;
-          const msg =
-            err instanceof Error
-              ? err.message
-              : 'Could not reconnect to your saved Live TV playlist.';
-          if (loadedFromAccountRef.current) {
-            setLiveError(`Saved playlist could not reconnect: ${msg}`);
-          } else {
-            setAuthError(
-              'Could not load your saved Live TV settings right now.'
-            );
-          }
-        } finally {
-          if (authUserRef.current?.uid === firebaseUser.uid) {
-            setIsRestoringSaved(false);
-          }
-        }
-      })();
-    });
+        })
+        .catch(() => {
+          if (active) setAuthReady(true);
+        });
+    }, 350);
 
     return () => {
-      unsubscribe();
+      active = false;
+      window.clearTimeout(initTimer);
+      if (unsubscribe) unsubscribe();
       cancelPendingLastChannelSave();
       cancelPendingFavoritesSave();
     };
@@ -1942,7 +1960,8 @@ export default function App() {
     setAuthBusy(true);
     setAuthError(null);
     try {
-      await signInWithGoogle();
+      const { fb } = await loadFirebaseDeps();
+      await fb.signInWithGoogle();
     } catch (err) {
       const code =
         err && typeof err === 'object' && 'code' in err
@@ -1977,7 +1996,8 @@ export default function App() {
     cancelPendingFavoritesSave();
     const wasInLiveMode = stateRef.current.isLiveMode;
     try {
-      await signOutAccount();
+      const { fb } = await loadFirebaseDeps();
+      await fb.signOutAccount();
       if (wasInLiveMode) {
         setIsLiveModalOpen(false);
         tuneToQueuePosition(
@@ -2057,12 +2077,79 @@ export default function App() {
     [scheduleFavoritesSave]
   );
 
+  const connectSavedPlaylistOnDemand = useCallback(async () => {
+    const saved = savedConfigRef.current;
+    if (!saved) {
+      setIsLiveModalOpen(true);
+      return;
+    }
+
+    setIsRestoringSaved(true);
+    setLiveError(null);
+    if (isPoweredOn) {
+      setIsStaticActive(true);
+      showOsd('LIVE TV', 'TUNING IN...', 'green', 15000);
+    }
+
+    try {
+      const result = await connectXtreamLiveTv({
+        serverUrl: saved.serverUrl,
+        username: saved.username,
+        password: saved.password,
+      });
+
+      const currentFavorites =
+        favoriteChannelIdsRef.current.length > 0
+          ? favoriteChannelIdsRef.current
+          : saved.favoriteChannelIds;
+      const lineup = resolveLivePlaybackLineup(
+        result.channels,
+        currentFavorites
+      ).channels;
+      const targetChannel =
+        (saved.lastChannelId
+          ? lineup.find((c) => c.id === saved.lastChannelId)
+          : undefined) ??
+        lineup[0] ??
+        result.channels[0];
+
+      setLiveCreds({
+        serverUrl: result.normalizedServerUrl,
+        username: saved.username.trim(),
+        password: saved.password,
+      });
+      setLiveCategories(result.categories);
+      setLiveChannels(result.channels);
+      setLiveError(null);
+
+      if (targetChannel) {
+        tuneLiveChannel(targetChannel);
+      } else {
+        setIsStaticActive(false);
+      }
+    } catch (err) {
+      setIsStaticActive(false);
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'Could not reconnect to your saved Live TV playlist.';
+      setLiveError(`Saved playlist could not reconnect: ${msg}`);
+      setIsLiveModalOpen(true);
+    } finally {
+      setIsRestoringSaved(false);
+    }
+  }, [isPoweredOn, showOsd, tuneLiveChannel]);
+
   const handleOpenLiveTv = useCallback(() => {
     unlockRetroAudio();
     playRemoteClick();
     setLiveError(null);
 
     if (!liveCreds || liveChannels.length === 0) {
+      if (savedConfigRef.current) {
+        void connectSavedPlaylistOnDemand();
+        return;
+      }
       setIsLiveModalOpen(true);
       return;
     }
@@ -2083,6 +2170,7 @@ export default function App() {
     setIsLiveModalOpen(true);
   }, [
     activeLiveChannelId,
+    connectSavedPlaylistOnDemand,
     isLiveMode,
     liveChannels,
     liveCreds,
@@ -2129,7 +2217,8 @@ export default function App() {
           cancelPendingFavoritesSave();
           setIsLiveSyncing(true);
           try {
-            await saveLiveTvConfig(
+            const { sync } = await loadFirebaseDeps();
+            await sync.saveLiveTvConfig(
               signedInUser.uid,
               normalizedCreds,
               {
@@ -2139,6 +2228,13 @@ export default function App() {
               currentFavorites
             );
             loadedFromAccountRef.current = true;
+            savedConfigRef.current = {
+              ...normalizedCreds,
+              lastChannelId: firstChannel.id,
+              lastChannelName: firstChannel.name,
+              favoriteChannelIds: currentFavorites,
+            };
+            setHasSavedConfig(true);
             lastPersistedChannelIdRef.current = firstChannel.id;
             lastPersistedFavoritesKeyRef.current = currentFavorites.join(',');
           } catch {
@@ -2200,7 +2296,8 @@ export default function App() {
     if (shouldForgetSaved && signedInUser) {
       setIsLiveSyncing(true);
       try {
-        await deleteSavedLiveTvConfig(signedInUser.uid);
+        const { sync } = await loadFirebaseDeps();
+        await sync.deleteSavedLiveTvConfig(signedInUser.uid);
       } catch {
         setAuthError(
           'Disconnected locally, but could not remove saved settings from your account.'
@@ -2211,6 +2308,8 @@ export default function App() {
     }
 
     loadedFromAccountRef.current = false;
+    savedConfigRef.current = null;
+    setHasSavedConfig(false);
     lastPersistedChannelIdRef.current = null;
     lastPersistedFavoritesKeyRef.current = '';
     setSavedConfigHint(null);
@@ -2419,6 +2518,7 @@ export default function App() {
         <img
           src={livingRoomBg}
           alt=""
+          decoding="async"
           referrerPolicy="no-referrer"
           className="h-full w-full object-cover object-bottom opacity-95"
         />
@@ -2452,7 +2552,7 @@ export default function App() {
                 isMuted={isMuted}
                 crtFilterEnabled={crtFilterEnabled}
                 isLiveMode={isLiveMode}
-                isLiveConnected={Boolean(liveCreds)}
+                isLiveConnected={Boolean(liveCreds || hasSavedConfig)}
                 onTogglePower={handleTogglePower}
                 onToggleMute={handleToggleMute}
                 onSelectDecade={handleSelectDecade}
@@ -2496,35 +2596,39 @@ export default function App() {
         </div>
       </main>
 
-      <LiveTvModal
-        isOpen={isLiveModalOpen}
-        isConnected={Boolean(liveCreds)}
-        isLiveMode={isLiveMode}
-        isConnecting={isLiveConnecting}
-        isRestoringSaved={isRestoringSaved}
-        errorMessage={liveError}
-        connectedServerHost={connectedServerHost}
-        categories={liveCategories}
-        channels={liveChannels}
-        activeChannelId={activeLiveChannel?.id ?? null}
-        favoriteIds={favoriteChannelIds}
-        activeLineupSource={livePlaybackInfo.source}
-        activeLineupCount={livePlaybackChannels.length}
-        authUser={authUser}
-        authReady={authReady}
-        authBusy={authBusy}
-        authError={authError}
-        isSyncing={isLiveSyncing}
-        savedConfigHint={savedConfigHint}
-        onClose={() => setIsLiveModalOpen(false)}
-        onConnect={handleConnectXtream}
-        onSelectChannel={handleSelectLiveChannel}
-        onToggleFavorite={handleToggleFavoriteChannel}
-        onExitToRetroTube={handleExitLiveTvToRetroTube}
-        onDisconnect={handleDisconnectLiveTv}
-        onSignInGoogle={handleSignInGoogle}
-        onSignOut={handleSignOut}
-      />
+      {isLiveModalOpen && (
+        <Suspense fallback={null}>
+          <LiveTvModal
+            isOpen={isLiveModalOpen}
+            isConnected={Boolean(liveCreds)}
+            isLiveMode={isLiveMode}
+            isConnecting={isLiveConnecting}
+            isRestoringSaved={isRestoringSaved}
+            errorMessage={liveError}
+            connectedServerHost={connectedServerHost}
+            categories={liveCategories}
+            channels={liveChannels}
+            activeChannelId={activeLiveChannel?.id ?? null}
+            favoriteIds={favoriteChannelIds}
+            activeLineupSource={livePlaybackInfo.source}
+            activeLineupCount={livePlaybackChannels.length}
+            authUser={authUser}
+            authReady={authReady}
+            authBusy={authBusy}
+            authError={authError}
+            isSyncing={isLiveSyncing}
+            savedConfigHint={savedConfigHint}
+            onClose={() => setIsLiveModalOpen(false)}
+            onConnect={handleConnectXtream}
+            onSelectChannel={handleSelectLiveChannel}
+            onToggleFavorite={handleToggleFavoriteChannel}
+            onExitToRetroTube={handleExitLiveTvToRetroTube}
+            onDisconnect={handleDisconnectLiveTv}
+            onSignInGoogle={handleSignInGoogle}
+            onSignOut={handleSignOut}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

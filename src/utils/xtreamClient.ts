@@ -177,62 +177,74 @@ export async function connectXtreamLiveTv(
   }
 
   let authPayload: unknown;
-  try {
-    authPayload = await fetchJsonWithTimeout(
-      buildApiUrl(normalizedServerUrl, username, password),
-      15000,
-      signal
-    );
-  } catch (err) {
-    if (err instanceof Error && err.message.startsWith('Server ')) {
-      throw err;
-    }
-    throw explainNetworkError(normalizedServerUrl, err);
-  }
-
-  if (!authPayload || typeof authPayload !== 'object') {
-    throw new Error('Unexpected response from Xtream server.');
-  }
-
-  const userInfo = (authPayload as { user_info?: Record<string, unknown> })
-    .user_info;
-  if (!userInfo || Number(userInfo.auth) !== 1) {
-    throw new Error('Invalid Xtream username or password.');
-  }
-
-  const rawStatus =
-    typeof userInfo.status === 'string' ? userInfo.status : null;
-  if (rawStatus && rawStatus.toLowerCase() === 'expired') {
-    throw new Error('This Xtream account has expired.');
-  }
-  if (rawStatus && rawStatus.toLowerCase() === 'banned') {
-    throw new Error('This Xtream account is suspended or banned.');
-  }
-
   let rawCategories: unknown = [];
   let rawStreams: unknown = [];
 
   try {
-    const [catRes, streamRes] = await Promise.all([
+    const [authRes, catRes, streamRes] = await Promise.allSettled([
+      fetchJsonWithTimeout(
+        buildApiUrl(normalizedServerUrl, username, password),
+        10000,
+        signal
+      ),
       fetchJsonWithTimeout(
         buildApiUrl(normalizedServerUrl, username, password, 'get_live_categories'),
-        15000,
+        12000,
         signal
-      ).catch(() => []),
+      ),
       fetchJsonWithTimeout(
         buildApiUrl(normalizedServerUrl, username, password, 'get_live_streams'),
-        20000,
+        18000,
         signal
       ),
     ]);
-    rawCategories = catRes;
-    rawStreams = streamRes;
+
+    if (authRes.status === 'rejected') {
+      throw authRes.reason;
+    }
+    authPayload = authRes.value;
+
+    if (!authPayload || typeof authPayload !== 'object') {
+      throw new Error('Unexpected response from Xtream server.');
+    }
+
+    const userInfo = (authPayload as { user_info?: Record<string, unknown> })
+      .user_info;
+    if (!userInfo || Number(userInfo.auth) !== 1) {
+      throw new Error('Invalid Xtream username or password.');
+    }
+
+    const rawStatus =
+      typeof userInfo.status === 'string' ? userInfo.status : null;
+    if (rawStatus && rawStatus.toLowerCase() === 'expired') {
+      throw new Error('This Xtream account has expired.');
+    }
+    if (rawStatus && rawStatus.toLowerCase() === 'banned') {
+      throw new Error('This Xtream account is suspended or banned.');
+    }
+
+    if (streamRes.status === 'rejected') {
+      throw streamRes.reason;
+    }
+    rawStreams = streamRes.value;
+    rawCategories = catRes.status === 'fulfilled' ? catRes.value : [];
   } catch (err) {
-    if (err instanceof Error && err.message.startsWith('Server ')) {
+    if (
+      err instanceof Error &&
+      (err.message.startsWith('Server ') ||
+        err.message.startsWith('Invalid Xtream') ||
+        err.message.startsWith('This Xtream') ||
+        err.message.startsWith('Unexpected response'))
+    ) {
       throw err;
     }
     throw explainNetworkError(normalizedServerUrl, err);
   }
+
+  const userInfo = (authPayload as { user_info?: Record<string, unknown> })
+    .user_info;
+  const rawStatus =
+    typeof userInfo?.status === 'string' ? userInfo.status : null;
 
   const categories: XtreamCategory[] = [];
   const categoryNameById = new Map<string, string>();
