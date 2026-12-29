@@ -1811,8 +1811,9 @@ export default function App() {
                 ? String((err as { code: unknown }).code)
                 : '';
             if (code === 'auth/unauthorized-domain') {
+              const host = window.location.hostname;
               setAuthError(
-                'This domain is not authorized for Google Sign-In yet in your Firebase project settings.'
+                `The domain "${host}" is not authorized for Google Sign-In yet. Add it in Firebase Console → Authentication → Settings → Authorized domains.`
               );
             } else if (code && code !== 'auth/popup-closed-by-user') {
               setAuthError(
@@ -2028,8 +2029,9 @@ export default function App() {
               : 'Your browser blocked the Google sign-in popup. Use redirect sign-in below instead.'
           );
         } else if (code === 'auth/unauthorized-domain') {
+          const host = window.location.hostname;
           setAuthError(
-            'This domain is not authorized for Google Sign-In yet in your Firebase project settings.'
+            `The domain "${host}" is not authorized for Google Sign-In yet. Add it in Firebase Console → Authentication → Settings → Authorized domains.`
           );
         } else {
           setAuthError('Could not complete Google Sign-In. Please try again.');
@@ -2053,8 +2055,9 @@ export default function App() {
           ? String((err as { code: unknown }).code)
           : '';
       if (code === 'auth/unauthorized-domain') {
+        const host = window.location.hostname;
         setAuthError(
-          'This domain is not authorized for Google Sign-In yet in your Firebase project settings.'
+          `The domain "${host}" is not authorized for Google Sign-In yet. Add it in Firebase Console → Authentication → Settings → Authorized domains.`
         );
       } else {
         setAuthError(
