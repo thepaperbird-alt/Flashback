@@ -44,6 +44,17 @@
           "minLength": 0,
           "maxLength": 160
         },
+        "favoriteChannelIds": {
+          "type": "array",
+          "description": "Optional list of starred Xtream stream IDs to play and cycle through in Live TV.",
+          "maxItems": 100,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[a-zA-Z0-9_\\-]+$"
+          }
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time",

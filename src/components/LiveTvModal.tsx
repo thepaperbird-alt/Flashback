@@ -5,6 +5,7 @@ import {
   LogOut,
   Radio,
   Search,
+  Star,
   Tv,
   X,
 } from 'lucide-react';
@@ -33,6 +34,9 @@ interface LiveTvModalProps {
   categories: XtreamCategory[];
   channels: XtreamChannel[];
   activeChannelId: string | null;
+  favoriteIds: string[];
+  activeLineupSource: 'starred' | 'playlist' | 'all';
+  activeLineupCount: number;
   authUser: LiveTvAuthUser | null;
   authReady: boolean;
   authBusy: boolean;
@@ -42,6 +46,7 @@ interface LiveTvModalProps {
   onClose: () => void;
   onConnect: (creds: XtreamCredentials) => void;
   onSelectChannel: (channel: XtreamChannel) => void;
+  onToggleFavorite: (channelId: string) => void;
   onExitToRetroTube: () => void;
   onDisconnect: () => void;
   onSignInGoogle: () => void;
@@ -59,6 +64,9 @@ export function LiveTvModal({
   categories,
   channels,
   activeChannelId,
+  favoriteIds,
+  activeLineupSource,
+  activeLineupCount,
   authUser,
   authReady,
   authBusy,
@@ -68,6 +76,7 @@ export function LiveTvModal({
   onClose,
   onConnect,
   onSelectChannel,
+  onToggleFavorite,
   onExitToRetroTube,
   onDisconnect,
   onSignInGoogle,
@@ -78,6 +87,8 @@ export function LiveTvModal({
   const [password, setPassword] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
+
+  const favoriteIdSet = useMemo(() => new Set(favoriteIds), [favoriteIds]);
 
   useEffect(() => {
     if (isConnected) {
@@ -105,10 +116,21 @@ export function LiveTvModal({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isOpen, onClose]);
 
+  useEffect(() => {
+    if (selectedCategory === 'FAVORITES' && favoriteIds.length === 0) {
+      setSelectedCategory('ALL');
+    }
+  }, [favoriteIds.length, selectedCategory]);
+
   const filteredChannels = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
     return channels.filter((ch) => {
-      if (selectedCategory !== 'ALL' && ch.categoryId !== selectedCategory) {
+      if (selectedCategory === 'FAVORITES') {
+        if (!favoriteIdSet.has(ch.id)) return false;
+      } else if (
+        selectedCategory !== 'ALL' &&
+        ch.categoryId !== selectedCategory
+      ) {
         return false;
       }
       if (!query) return true;
@@ -118,7 +140,7 @@ export function LiveTvModal({
         String(ch.num).includes(query)
       );
     });
-  }, [channels, searchQuery, selectedCategory]);
+  }, [channels, favoriteIdSet, searchQuery, selectedCategory]);
 
   const visibleChannels = filteredChannels.slice(0, MAX_VISIBLE_CHANNELS);
 
@@ -389,6 +411,11 @@ export function LiveTvModal({
                   className="rounded-md border border-white/[0.12] bg-[#110f0d] px-2.5 py-1.5 font-mono text-xs text-[#f6f1e4] focus:border-amber-400/70 focus:outline-none"
                 >
                   <option value="ALL">All Categories</option>
+                  {favoriteIds.length > 0 && (
+                    <option value="FAVORITES">
+                      Favorites ({favoriteIds.length})
+                    </option>
+                  )}
                   {categories.map((cat) => (
                     <option key={cat.id} value={cat.id}>
                       {cat.name}
@@ -397,26 +424,40 @@ export function LiveTvModal({
                 </select>
               </div>
 
+              <p className="font-mono text-[10px] leading-snug text-[#a79c89]">
+                {activeLineupSource === 'starred'
+                  ? `CH ▲/▼ cycles through your ${activeLineupCount} favorite ${activeLineupCount === 1 ? 'channel' : 'channels'}.`
+                  : activeLineupSource === 'playlist'
+                    ? `CH ▲/▼ cycles through your playlist Favorites (${activeLineupCount} ${activeLineupCount === 1 ? 'channel' : 'channels'}). Star channels below to customize.`
+                    : 'Star channels below to make CH ▲/▼ cycle through your favorites.'}
+              </p>
+
               {/* Channel List */}
               <div className="min-h-0 flex-1 overflow-y-auto rounded-md border border-black/80 bg-[#100e0c] p-1.5">
                 {visibleChannels.length === 0 ? (
                   <p className="py-8 text-center font-mono text-xs text-[#8f8574]">
-                    No channels match your filter.
+                    {selectedCategory === 'FAVORITES'
+                      ? 'No starred favorite channels yet.'
+                      : 'No channels match your filter.'}
                   </p>
                 ) : (
                   <ul className="flex flex-col gap-1">
                     {visibleChannels.map((ch) => {
                       const isActive = isLiveMode && activeChannelId === ch.id;
+                      const isFavorite = favoriteIdSet.has(ch.id);
                       return (
-                        <li key={ch.id}>
+                        <li
+                          key={ch.id}
+                          className={`flex items-center gap-1 rounded-[5px] border transition-colors ${
+                            isActive
+                              ? 'border-amber-300/60 bg-amber-500/20 text-[#ffe3a3]'
+                              : 'border-transparent bg-white/[0.02] text-[#e6dfd2] hover:border-white/[0.1] hover:bg-white/[0.06]'
+                          }`}
+                        >
                           <button
                             type="button"
                             onClick={() => onSelectChannel(ch)}
-                            className={`flex w-full cursor-pointer items-center gap-2.5 rounded-[5px] border px-2.5 py-2 text-left transition-colors ${
-                              isActive
-                                ? 'border-amber-300/60 bg-amber-500/20 text-[#ffe3a3]'
-                                : 'border-transparent bg-white/[0.02] text-[#e6dfd2] hover:border-white/[0.1] hover:bg-white/[0.06]'
-                            }`}
+                            className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 px-2.5 py-2 text-left"
                           >
                             <span className="w-8 shrink-0 font-mono text-[10px] text-[#8f8574] tabular-nums">
                               {String(ch.num).padStart(3, '0')}
@@ -438,9 +479,29 @@ export function LiveTvModal({
                             <span className="min-w-0 flex-1 truncate font-mono text-xs">
                               {ch.name}
                             </span>
-                            <span className="hidden max-w-[110px] shrink-0 truncate font-mono text-[9.5px] text-[#8f8574] sm:inline">
+                            <span className="hidden max-w-[100px] shrink-0 truncate font-mono text-[9.5px] text-[#8f8574] sm:inline">
                               {ch.categoryName}
                             </span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => onToggleFavorite(ch.id)}
+                            aria-label={
+                              isFavorite
+                                ? `Remove ${ch.name} from favorites`
+                                : `Add ${ch.name} to favorites`
+                            }
+                            aria-pressed={isFavorite}
+                            className="mr-1 flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-[#8f8574] hover:bg-white/[0.06] hover:text-[#f2c464] focus-visible:outline-2 focus-visible:outline-amber-300"
+                          >
+                            <Star
+                              className={`h-3.5 w-3.5 ${
+                                isFavorite
+                                  ? 'fill-[#f2c464] text-[#f2c464]'
+                                  : ''
+                              }`}
+                            />
                           </button>
                         </li>
                       );

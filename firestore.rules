@@ -32,6 +32,24 @@ service cloud.firestore {
       return resource.data;
     }
 
+    function isValidFavoriteChannelIds(ids) {
+      return ids is list
+        && ids.size() <= 100
+        && (
+          ids.size() == 0
+          || (
+            ids[0] is string
+            && ids[0].size() >= 1
+            && ids[0].size() <= 64
+            && ids[0].matches('^[a-zA-Z0-9_\\-]+$')
+            && ids[ids.size() - 1] is string
+            && ids[ids.size() - 1].size() >= 1
+            && ids[ids.size() - 1].size() <= 64
+            && ids[ids.size() - 1].matches('^[a-zA-Z0-9_\\-]+$')
+          )
+        );
+    }
+
     function isValidLiveTvConfig(data) {
       return data.keys().hasAll([
           'userId',
@@ -50,6 +68,7 @@ service cloud.firestore {
           'password',
           'lastChannelId',
           'lastChannelName',
+          'favoriteChannelIds',
           'createdAt',
           'updatedAt'
         ])
@@ -73,6 +92,7 @@ service cloud.firestore {
         && data.lastChannelId.matches('^[a-zA-Z0-9_\\-]*$')
         && data.lastChannelName is string
         && data.lastChannelName.size() <= 160
+        && (!('favoriteChannelIds' in data) || isValidFavoriteChannelIds(data.favoriteChannelIds))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -97,13 +117,14 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
-          // Action: Update credentials and/or last channel
+          // Action: Update credentials and/or last channel and/or favorites
           incoming().diff(existing()).affectedKeys().hasOnly([
             'serverUrl',
             'username',
             'password',
             'lastChannelId',
             'lastChannelName',
+            'favoriteChannelIds',
             'updatedAt'
           ])
           ||
@@ -111,6 +132,12 @@ service cloud.firestore {
           incoming().diff(existing()).affectedKeys().hasOnly([
             'lastChannelId',
             'lastChannelName',
+            'updatedAt'
+          ])
+          ||
+          // Action: Update favorite channel IDs only
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'favoriteChannelIds',
             'updatedAt'
           ])
         );

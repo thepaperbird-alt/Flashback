@@ -25,6 +25,18 @@ export interface XtreamConnectionResult {
   accountStatus: string | null;
 }
 
+const FAVORITES_CATEGORY_PATTERN = /\b(?:fav|favs|favorites?|favourites?)\b|★|⭐/i;
+
+export function isFavoritesCategoryName(categoryName: string): boolean {
+  return FAVORITES_CATEGORY_PATTERN.test(categoryName.trim());
+}
+
+export function getPlaylistFavoriteChannels(
+  channels: XtreamChannel[]
+): XtreamChannel[] {
+  return channels.filter((ch) => isFavoritesCategoryName(ch.categoryName));
+}
+
 export function normalizeXtreamServerUrl(raw: string): string {
   const trimmed = raw.trim();
   if (!trimmed) {

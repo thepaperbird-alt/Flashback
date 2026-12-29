@@ -23,11 +23,13 @@ import {
   deleteSavedLiveTvConfig,
   loadSavedLiveTvConfig,
   saveLiveTvConfig,
+  updateSavedFavorites,
   updateSavedLastChannel,
 } from './utils/liveTvSync';
 import {
   buildXtreamStreamUrl,
   connectXtreamLiveTv,
+  getPlaylistFavoriteChannels,
   type XtreamCategory,
   type XtreamChannel,
   type XtreamCredentials,
@@ -1018,6 +1020,29 @@ function channelShortLabel(channel: ChannelFilter): string {
   }
 }
 
+function resolveLivePlaybackLineup(
+  channels: XtreamChannel[],
+  favoriteIds: string[]
+): { channels: XtreamChannel[]; source: 'starred' | 'playlist' | 'all' } {
+  if (channels.length === 0) {
+    return { channels: [], source: 'all' };
+  }
+  if (favoriteIds.length > 0) {
+    const byId = new Map(channels.map((ch) => [ch.id, ch]));
+    const starred = favoriteIds
+      .map((id) => byId.get(id))
+      .filter((ch): ch is XtreamChannel => Boolean(ch));
+    if (starred.length > 0) {
+      return { channels: starred, source: 'starred' };
+    }
+  }
+  const playlistFavs = getPlaylistFavoriteChannels(channels);
+  if (playlistFavs.length > 0) {
+    return { channels: playlistFavs, source: 'playlist' };
+  }
+  return { channels, source: 'all' };
+}
+
 export default function App() {
   // Start randomized on load across a random decade? Keep 1990 iconic default with shuffled queue!
   const [isPoweredOn, setIsPoweredOn] = useState(true);
@@ -1066,7 +1091,10 @@ export default function App() {
   const [liveCreds, setLiveCreds] = useState<XtreamCredentials | null>(null);
   const [liveCategories, setLiveCategories] = useState<XtreamCategory[]>([]);
   const [liveChannels, setLiveChannels] = useState<XtreamChannel[]>([]);
-  const [activeLiveIndex, setActiveLiveIndex] = useState(0);
+  const [activeLiveChannelId, setActiveLiveChannelId] = useState<string | null>(
+    null
+  );
+  const [favoriteChannelIds, setFavoriteChannelIds] = useState<string[]>([]);
   const [isLivePlaying, setIsLivePlaying] = useState(false);
   const [savedConfigHint, setSavedConfigHint] = useState<{
     serverUrl: string;
@@ -1087,6 +1115,7 @@ export default function App() {
   const staticTimerRef = useRef<number | null>(null);
   const powerTimerRef = useRef<number | null>(null);
   const lastChannelPersistTimerRef = useRef<number | null>(null);
+  const favoritesPersistTimerRef = useRef<number | null>(null);
   const osdSeqRef = useRef(0);
   const consecutiveErrorsRef = useRef(0);
   const lastTickRef = useRef<number | null>(null);
@@ -1095,14 +1124,17 @@ export default function App() {
   const loadedFromAccountRef = useRef(false);
   const restoredUidRef = useRef<string | null>(null);
   const lastPersistedChannelIdRef = useRef<string | null>(null);
+  const lastPersistedFavoritesKeyRef = useRef<string>('');
   const liveCredsRef = useRef<XtreamCredentials | null>(null);
   const liveChannelsRef = useRef<XtreamChannel[]>([]);
-  const activeLiveIndexRef = useRef(0);
+  const activeLiveChannelIdRef = useRef<string | null>(null);
+  const favoriteChannelIdsRef = useRef<string[]>([]);
 
   authUserRef.current = authUser;
   liveCredsRef.current = liveCreds;
   liveChannelsRef.current = liveChannels;
-  activeLiveIndexRef.current = activeLiveIndex;
+  activeLiveChannelIdRef.current = activeLiveChannelId;
+  favoriteChannelIdsRef.current = favoriteChannelIds;
 
   const stateRef = useRef({
     isPoweredOn,
@@ -1132,10 +1164,20 @@ export default function App() {
     isLiveMode,
   };
 
-  const activeLiveChannel =
-    liveChannels.length > 0
-      ? liveChannels[((activeLiveIndex % liveChannels.length) + liveChannels.length) % liveChannels.length]
-      : null;
+  const livePlaybackInfo = useMemo(
+    () => resolveLivePlaybackLineup(liveChannels, favoriteChannelIds),
+    [favoriteChannelIds, liveChannels]
+  );
+  const livePlaybackChannels = livePlaybackInfo.channels;
+
+  const activeLiveChannel = useMemo(() => {
+    if (liveChannels.length === 0) return null;
+    if (activeLiveChannelId) {
+      const found = liveChannels.find((c) => c.id === activeLiveChannelId);
+      if (found) return found;
+    }
+    return livePlaybackChannels[0] ?? liveChannels[0] ?? null;
+  }, [activeLiveChannelId, liveChannels, livePlaybackChannels]);
 
   const liveStreamUrl = useMemo(() => {
     if (!isLiveMode || !isPoweredOn || !liveCreds || !activeLiveChannel) {
@@ -1651,6 +1693,13 @@ export default function App() {
     }
   }, []);
 
+  const cancelPendingFavoritesSave = useCallback(() => {
+    if (favoritesPersistTimerRef.current) {
+      window.clearTimeout(favoritesPersistTimerRef.current);
+      favoritesPersistTimerRef.current = null;
+    }
+  }, []);
+
   const scheduleLastChannelSave = useCallback(
     (uid: string, channel: XtreamChannel) => {
       if (!loadedFromAccountRef.current) return;
@@ -1683,17 +1732,47 @@ export default function App() {
     [cancelPendingLastChannelSave]
   );
 
+  const scheduleFavoritesSave = useCallback(
+    (uid: string, nextIds: string[]) => {
+      if (!loadedFromAccountRef.current) return;
+      const nextKey = nextIds.join(',');
+      if (nextKey === lastPersistedFavoritesKeyRef.current) return;
+
+      cancelPendingFavoritesSave();
+      favoritesPersistTimerRef.current = window.setTimeout(() => {
+        favoritesPersistTimerRef.current = null;
+        if (authUserRef.current?.uid !== uid || !loadedFromAccountRef.current) {
+          return;
+        }
+        setIsLiveSyncing(true);
+        void updateSavedFavorites(uid, nextIds)
+          .then(() => {
+            lastPersistedFavoritesKeyRef.current = nextKey;
+          })
+          .catch(() => {
+            setAuthError('Could not sync your favorite channels right now.');
+          })
+          .finally(() => {
+            setIsLiveSyncing(false);
+          });
+      }, 1200);
+    },
+    [cancelPendingFavoritesSave]
+  );
+
   // Subscribe to Firebase Auth and auto-restore saved Live TV playlist on sign-in
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
       if (!firebaseUser) {
         cancelPendingLastChannelSave();
+        cancelPendingFavoritesSave();
         setAuthUser(null);
         authUserRef.current = null;
         setAuthReady(true);
         setIsRestoringSaved(false);
         restoredUidRef.current = null;
         lastPersistedChannelIdRef.current = null;
+        lastPersistedFavoritesKeyRef.current = '';
 
         if (loadedFromAccountRef.current) {
           loadedFromAccountRef.current = false;
@@ -1701,7 +1780,8 @@ export default function App() {
           setLiveCreds(null);
           setLiveCategories([]);
           setLiveChannels([]);
-          setActiveLiveIndex(0);
+          setFavoriteChannelIds([]);
+          setActiveLiveChannelId(null);
           setIsLivePlaying(false);
           setLiveError(null);
           if (stateRef.current.isLiveMode) {
@@ -1752,21 +1832,32 @@ export default function App() {
             // If user connected a session-only playlist before signing in, save it now
             const sessionCreds = liveCredsRef.current;
             const sessionChannels = liveChannelsRef.current;
+            const sessionFavorites = favoriteChannelIdsRef.current;
             if (sessionCreds && sessionChannels.length > 0) {
+              const lineup = resolveLivePlaybackLineup(
+                sessionChannels,
+                sessionFavorites
+              ).channels;
               const activeCh =
-                sessionChannels[
-                  ((activeLiveIndexRef.current % sessionChannels.length) +
-                    sessionChannels.length) %
-                    sessionChannels.length
-                ];
+                sessionChannels.find(
+                  (c) => c.id === activeLiveChannelIdRef.current
+                ) ??
+                lineup[0] ??
+                sessionChannels[0];
               setIsLiveSyncing(true);
               try {
-                await saveLiveTvConfig(firebaseUser.uid, sessionCreds, {
-                  id: activeCh.id,
-                  name: activeCh.name,
-                });
+                await saveLiveTvConfig(
+                  firebaseUser.uid,
+                  sessionCreds,
+                  {
+                    id: activeCh.id,
+                    name: activeCh.name,
+                  },
+                  sessionFavorites
+                );
                 loadedFromAccountRef.current = true;
                 lastPersistedChannelIdRef.current = activeCh.id;
+                lastPersistedFavoritesKeyRef.current = sessionFavorites.join(',');
                 setSavedConfigHint({
                   serverUrl: sessionCreds.serverUrl,
                   username: sessionCreds.username,
@@ -1787,7 +1878,10 @@ export default function App() {
             serverUrl: saved.serverUrl,
             username: saved.username,
           });
+          setFavoriteChannelIds(saved.favoriteChannelIds);
           lastPersistedChannelIdRef.current = saved.lastChannelId || null;
+          lastPersistedFavoritesKeyRef.current =
+            saved.favoriteChannelIds.join(',');
 
           const result = await connectXtreamLiveTv({
             serverUrl: saved.serverUrl,
@@ -1796,12 +1890,16 @@ export default function App() {
           });
           if (authUserRef.current?.uid !== firebaseUser.uid) return;
 
-          const restoredIndex = saved.lastChannelId
-            ? Math.max(
-                0,
-                result.channels.findIndex((c) => c.id === saved.lastChannelId)
-              )
-            : 0;
+          const lineup = resolveLivePlaybackLineup(
+            result.channels,
+            saved.favoriteChannelIds
+          ).channels;
+          const restoredChannel =
+            (saved.lastChannelId
+              ? lineup.find((c) => c.id === saved.lastChannelId)
+              : undefined) ??
+            lineup[0] ??
+            result.channels[0];
 
           setLiveCreds({
             serverUrl: result.normalizedServerUrl,
@@ -1810,7 +1908,7 @@ export default function App() {
           });
           setLiveCategories(result.categories);
           setLiveChannels(result.channels);
-          setActiveLiveIndex(restoredIndex);
+          setActiveLiveChannelId(restoredChannel?.id ?? null);
           setLiveError(null);
         } catch (err) {
           if (authUserRef.current?.uid !== firebaseUser.uid) return;
@@ -1819,9 +1917,7 @@ export default function App() {
               ? err.message
               : 'Could not reconnect to your saved Live TV playlist.';
           if (loadedFromAccountRef.current) {
-            setLiveError(
-              `Saved playlist could not reconnect: ${msg}`
-            );
+            setLiveError(`Saved playlist could not reconnect: ${msg}`);
           } else {
             setAuthError(
               'Could not load your saved Live TV settings right now.'
@@ -1838,8 +1934,9 @@ export default function App() {
     return () => {
       unsubscribe();
       cancelPendingLastChannelSave();
+      cancelPendingFavoritesSave();
     };
-  }, [cancelPendingLastChannelSave]);
+  }, [cancelPendingFavoritesSave, cancelPendingLastChannelSave]);
 
   const handleSignInGoogle = useCallback(async () => {
     setAuthBusy(true);
@@ -1877,6 +1974,7 @@ export default function App() {
     setAuthBusy(true);
     setAuthError(null);
     cancelPendingLastChannelSave();
+    cancelPendingFavoritesSave();
     const wasInLiveMode = stateRef.current.isLiveMode;
     try {
       await signOutAccount();
@@ -1899,18 +1997,15 @@ export default function App() {
     }
   }, [
     activeDecade,
+    cancelPendingFavoritesSave,
     cancelPendingLastChannelSave,
     queuePosition,
     queuesByDecade,
     tuneToQueuePosition,
   ]);
 
-  const tuneLiveChannelIndex = useCallback(
-    (nextIndex: number, list: XtreamChannel[] = liveChannels) => {
-      if (list.length === 0) return;
-      const safeIndex = ((nextIndex % list.length) + list.length) % list.length;
-      const target = list[safeIndex];
-
+  const tuneLiveChannel = useCallback(
+    (target: XtreamChannel) => {
       try {
         playerRef.current?.pauseVideo();
       } catch {
@@ -1928,18 +2023,38 @@ export default function App() {
 
       setNoSignal(false);
       setIsLiveMode(true);
-      setActiveLiveIndex(safeIndex);
+      setActiveLiveChannelId(target.id);
       triggerStaticFlash(
         `LIVE ${String(target.num).padStart(3, '0')}`,
         target.categoryName.toUpperCase(),
         'green'
       );
 
-      if (authUserRef.current && target) {
+      if (authUserRef.current) {
         scheduleLastChannelSave(authUserRef.current.uid, target);
       }
     },
-    [isPoweredOn, liveChannels, scheduleLastChannelSave, triggerStaticFlash]
+    [isPoweredOn, scheduleLastChannelSave, triggerStaticFlash]
+  );
+
+  const handleToggleFavoriteChannel = useCallback(
+    (channelId: string) => {
+      setFavoriteChannelIds((prev) => {
+        const exists = prev.includes(channelId);
+        let next: string[];
+        if (exists) {
+          next = prev.filter((id) => id !== channelId);
+        } else {
+          if (prev.length >= 100) return prev;
+          next = [...prev, channelId];
+        }
+        if (authUserRef.current) {
+          scheduleFavoritesSave(authUserRef.current.uid, next);
+        }
+        return next;
+      });
+    },
+    [scheduleFavoritesSave]
   );
 
   const handleOpenLiveTv = useCallback(() => {
@@ -1953,12 +2068,27 @@ export default function App() {
     }
 
     if (!isLiveMode) {
-      tuneLiveChannelIndex(activeLiveIndex, liveChannels);
+      const target =
+        (activeLiveChannelId
+          ? livePlaybackChannels.find((c) => c.id === activeLiveChannelId)
+          : undefined) ??
+        livePlaybackChannels[0] ??
+        liveChannels[0];
+      if (target) {
+        tuneLiveChannel(target);
+      }
       return;
     }
 
     setIsLiveModalOpen(true);
-  }, [activeLiveIndex, isLiveMode, liveChannels, liveCreds, tuneLiveChannelIndex]);
+  }, [
+    activeLiveChannelId,
+    isLiveMode,
+    liveChannels,
+    liveCreds,
+    livePlaybackChannels,
+    tuneLiveChannel,
+  ]);
 
   const handleConnectXtream = useCallback(
     async (creds: XtreamCredentials) => {
@@ -1974,6 +2104,13 @@ export default function App() {
           username: creds.username.trim(),
           password: creds.password,
         };
+        const currentFavorites = favoriteChannelIdsRef.current;
+        const lineup = resolveLivePlaybackLineup(
+          result.channels,
+          currentFavorites
+        ).channels;
+        const firstChannel = lineup[0] ?? result.channels[0];
+
         setLiveCreds(normalizedCreds);
         setLiveCategories(result.categories);
         setLiveChannels(result.channels);
@@ -1982,20 +2119,28 @@ export default function App() {
           username: normalizedCreds.username,
         });
         setIsLiveModalOpen(false);
-        tuneLiveChannelIndex(0, result.channels);
+        if (firstChannel) {
+          tuneLiveChannel(firstChannel);
+        }
 
         const signedInUser = authUserRef.current;
-        const firstChannel = result.channels[0];
         if (signedInUser && firstChannel) {
           cancelPendingLastChannelSave();
+          cancelPendingFavoritesSave();
           setIsLiveSyncing(true);
           try {
-            await saveLiveTvConfig(signedInUser.uid, normalizedCreds, {
-              id: firstChannel.id,
-              name: firstChannel.name,
-            });
+            await saveLiveTvConfig(
+              signedInUser.uid,
+              normalizedCreds,
+              {
+                id: firstChannel.id,
+                name: firstChannel.name,
+              },
+              currentFavorites
+            );
             loadedFromAccountRef.current = true;
             lastPersistedChannelIdRef.current = firstChannel.id;
+            lastPersistedFavoritesKeyRef.current = currentFavorites.join(',');
           } catch {
             setAuthError(
               'Connected to Live TV, but could not save settings to your account right now.'
@@ -2014,17 +2159,16 @@ export default function App() {
         setIsLiveConnecting(false);
       }
     },
-    [cancelPendingLastChannelSave, tuneLiveChannelIndex]
+    [cancelPendingFavoritesSave, cancelPendingLastChannelSave, tuneLiveChannel]
   );
 
   const handleSelectLiveChannel = useCallback(
     (channel: XtreamChannel) => {
       unlockRetroAudio();
-      const idx = liveChannels.findIndex((c) => c.id === channel.id);
       setIsLiveModalOpen(false);
-      tuneLiveChannelIndex(idx >= 0 ? idx : 0, liveChannels);
+      tuneLiveChannel(channel);
     },
-    [liveChannels, tuneLiveChannelIndex]
+    [tuneLiveChannel]
   );
 
   const handleExitLiveTvToRetroTube = useCallback(() => {
@@ -2047,6 +2191,7 @@ export default function App() {
   const handleDisconnectLiveTv = useCallback(async () => {
     unlockRetroAudio();
     cancelPendingLastChannelSave();
+    cancelPendingFavoritesSave();
     const signedInUser = authUserRef.current;
     const shouldForgetSaved = Boolean(
       signedInUser && loadedFromAccountRef.current
@@ -2067,6 +2212,7 @@ export default function App() {
 
     loadedFromAccountRef.current = false;
     lastPersistedChannelIdRef.current = null;
+    lastPersistedFavoritesKeyRef.current = '';
     setSavedConfigHint(null);
     setIsLiveModalOpen(false);
     setIsLiveMode(false);
@@ -2074,7 +2220,8 @@ export default function App() {
     setLiveCreds(null);
     setLiveCategories([]);
     setLiveChannels([]);
-    setActiveLiveIndex(0);
+    setFavoriteChannelIds([]);
+    setActiveLiveChannelId(null);
     setLiveError(null);
     setNoSignal(false);
     liveVideoRef.current?.pause();
@@ -2089,6 +2236,7 @@ export default function App() {
     );
   }, [
     activeDecade,
+    cancelPendingFavoritesSave,
     cancelPendingLastChannelSave,
     queuePosition,
     queuesByDecade,
@@ -2103,25 +2251,43 @@ export default function App() {
     showOsdRef.current('NO SIGNAL', 'TRY ANOTHER LIVE CH', 'amber', 4000);
   }, []);
 
+  const cycleLiveFavorite = useCallback(
+    (direction: 1 | -1) => {
+      if (livePlaybackChannels.length === 0) return;
+      const currentIdx = activeLiveChannelId
+        ? livePlaybackChannels.findIndex((c) => c.id === activeLiveChannelId)
+        : -1;
+      const nextIdx =
+        currentIdx >= 0
+          ? (currentIdx + direction + livePlaybackChannels.length) %
+            livePlaybackChannels.length
+          : direction === 1
+            ? 0
+            : livePlaybackChannels.length - 1;
+      tuneLiveChannel(livePlaybackChannels[nextIdx]);
+    },
+    [activeLiveChannelId, livePlaybackChannels, tuneLiveChannel]
+  );
+
   const handleNextChannel = useCallback(() => {
     unlockRetroAudio();
     if (!isPoweredOn) return;
-    if (isLiveMode && liveChannels.length > 0) {
-      tuneLiveChannelIndex(activeLiveIndex + 1, liveChannels);
+    if (isLiveMode && livePlaybackChannels.length > 0) {
+      cycleLiveFavorite(1);
       return;
     }
     handleAdvanceVideo(1, 'manual');
-  }, [activeLiveIndex, handleAdvanceVideo, isLiveMode, isPoweredOn, liveChannels, tuneLiveChannelIndex]);
+  }, [cycleLiveFavorite, handleAdvanceVideo, isLiveMode, isPoweredOn, livePlaybackChannels.length]);
 
   const handlePrevChannel = useCallback(() => {
     unlockRetroAudio();
     if (!isPoweredOn) return;
-    if (isLiveMode && liveChannels.length > 0) {
-      tuneLiveChannelIndex(activeLiveIndex - 1, liveChannels);
+    if (isLiveMode && livePlaybackChannels.length > 0) {
+      cycleLiveFavorite(-1);
       return;
     }
     handleAdvanceVideo(-1, 'manual');
-  }, [activeLiveIndex, handleAdvanceVideo, isLiveMode, isPoweredOn, liveChannels, tuneLiveChannelIndex]);
+  }, [cycleLiveFavorite, handleAdvanceVideo, isLiveMode, isPoweredOn, livePlaybackChannels.length]);
 
   const handleVolumeUp = useCallback(() => {
     unlockRetroAudio();
@@ -2341,6 +2507,9 @@ export default function App() {
         categories={liveCategories}
         channels={liveChannels}
         activeChannelId={activeLiveChannel?.id ?? null}
+        favoriteIds={favoriteChannelIds}
+        activeLineupSource={livePlaybackInfo.source}
+        activeLineupCount={livePlaybackChannels.length}
         authUser={authUser}
         authReady={authReady}
         authBusy={authBusy}
@@ -2350,6 +2519,7 @@ export default function App() {
         onClose={() => setIsLiveModalOpen(false)}
         onConnect={handleConnectXtream}
         onSelectChannel={handleSelectLiveChannel}
+        onToggleFavorite={handleToggleFavoriteChannel}
         onExitToRetroTube={handleExitLiveTvToRetroTube}
         onDisconnect={handleDisconnectLiveTv}
         onSignInGoogle={handleSignInGoogle}

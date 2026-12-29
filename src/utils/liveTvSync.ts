@@ -23,13 +23,16 @@ const MAX_USERNAME_LEN = 128;
 const MAX_PASSWORD_LEN = 256;
 const MAX_CHANNEL_ID_LEN = 64;
 const MAX_CHANNEL_NAME_LEN = 160;
+const MAX_FAVORITES_COUNT = 100;
 const SERVER_URL_PATTERN = /^https?:\/\/[^\s@]+$/;
 const ID_PATTERN = /^[a-zA-Z0-9_-]+$/;
 const CHANNEL_ID_PATTERN = /^[a-zA-Z0-9_-]*$/;
+const FAVORITE_CHANNEL_ID_PATTERN = /^[a-zA-Z0-9_-]+$/;
 
 export interface SavedLiveTvConfig extends XtreamCredentials {
   lastChannelId: string;
   lastChannelName: string;
+  favoriteChannelIds: string[];
 }
 
 function getConfigRef(uid: string) {
@@ -47,6 +50,28 @@ function sanitizeChannelId(raw?: string): string {
 
 function sanitizeChannelName(raw?: string): string {
   return (raw ?? '').trim().slice(0, MAX_CHANNEL_NAME_LEN);
+}
+
+export function sanitizeFavoriteChannelIds(raw?: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const clean: string[] = [];
+  for (const item of raw) {
+    if (typeof item !== 'string') continue;
+    const trimmed = item.trim();
+    if (
+      trimmed.length < 1 ||
+      trimmed.length > MAX_CHANNEL_ID_LEN ||
+      !FAVORITE_CHANNEL_ID_PATTERN.test(trimmed) ||
+      seen.has(trimmed)
+    ) {
+      continue;
+    }
+    seen.add(trimmed);
+    clean.push(trimmed);
+    if (clean.length >= MAX_FAVORITES_COUNT) break;
+  }
+  return clean;
 }
 
 function assertValidPayload(
@@ -98,6 +123,7 @@ export async function loadSavedLiveTvConfig(
         typeof data.lastChannelId === 'string' ? data.lastChannelId : '',
       lastChannelName:
         typeof data.lastChannelName === 'string' ? data.lastChannelName : '',
+      favoriteChannelIds: sanitizeFavoriteChannelIds(data.favoriteChannelIds),
     };
   } catch (error) {
     handleFirestoreError(error, OperationType.GET, path);
@@ -107,7 +133,8 @@ export async function loadSavedLiveTvConfig(
 export async function saveLiveTvConfig(
   uid: string,
   creds: XtreamCredentials,
-  lastChannel?: { id: string; name: string }
+  lastChannel?: { id: string; name: string },
+  favoriteChannelIds?: string[]
 ): Promise<void> {
   const path = getConfigPath(uid);
   const clean = assertValidPayload(uid, creds);
@@ -118,14 +145,20 @@ export async function saveLiveTvConfig(
   try {
     const existing = await getDoc(ref);
     if (existing.exists()) {
-      await updateDoc(ref, {
+      const updatePayload: Record<string, unknown> = {
         serverUrl: clean.serverUrl,
         username: clean.username,
         password: clean.password,
         lastChannelId,
         lastChannelName,
         updatedAt: serverTimestamp(),
-      });
+      };
+      if (favoriteChannelIds !== undefined) {
+        updatePayload.favoriteChannelIds = sanitizeFavoriteChannelIds(
+          favoriteChannelIds
+        );
+      }
+      await updateDoc(ref, updatePayload);
     } else {
       await setDoc(ref, {
         userId: uid,
@@ -134,6 +167,7 @@ export async function saveLiveTvConfig(
         password: clean.password,
         lastChannelId,
         lastChannelName,
+        favoriteChannelIds: sanitizeFavoriteChannelIds(favoriteChannelIds),
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
@@ -154,6 +188,22 @@ export async function updateSavedLastChannel(
     await updateDoc(getConfigRef(uid), {
       lastChannelId,
       lastChannelName,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function updateSavedFavorites(
+  uid: string,
+  favoriteChannelIds: string[]
+): Promise<void> {
+  const path = getConfigPath(uid);
+  const cleanIds = sanitizeFavoriteChannelIds(favoriteChannelIds);
+  try {
+    await updateDoc(getConfigRef(uid), {
+      favoriteChannelIds: cleanIds,
       updatedAt: serverTimestamp(),
     });
   } catch (error) {
