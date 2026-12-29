@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   Cloud,
+  ExternalLink,
   Loader2,
   LogOut,
   Radio,
@@ -41,6 +42,7 @@ interface LiveTvModalProps {
   authReady: boolean;
   authBusy: boolean;
   authError: string | null;
+  showPopupFallback?: boolean;
   isSyncing: boolean;
   savedConfigHint: { serverUrl: string; username: string } | null;
   onClose: () => void;
@@ -50,6 +52,7 @@ interface LiveTvModalProps {
   onExitToRetroTube: () => void;
   onDisconnect: () => void;
   onSignInGoogle: () => void;
+  onSignInGoogleRedirect?: () => void;
   onSignOut: () => void;
 }
 
@@ -71,6 +74,7 @@ export function LiveTvModal({
   authReady,
   authBusy,
   authError,
+  showPopupFallback = false,
   isSyncing,
   savedConfigHint,
   onClose,
@@ -80,6 +84,7 @@ export function LiveTvModal({
   onExitToRetroTube,
   onDisconnect,
   onSignInGoogle,
+  onSignInGoogleRedirect,
   onSignOut,
 }: LiveTvModalProps) {
   const [serverUrl, setServerUrl] = useState('');
@@ -282,7 +287,40 @@ export function LiveTvModal({
               role="alert"
               className="mb-3 rounded-md border border-red-400/40 bg-red-950/60 px-3 py-2 font-mono text-[10.5px] leading-snug text-red-200"
             >
-              {authError}
+              <p>{authError}</p>
+              {showPopupFallback && (
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  {(() => {
+                    let inIframe = false;
+                    try {
+                      inIframe = window.self !== window.top;
+                    } catch {
+                      inIframe = true;
+                    }
+                    return inIframe ? (
+                      <a
+                        href={window.location.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mech-btn inline-flex items-center gap-1.5 rounded-md border border-[#f2c464]/45 px-2.5 py-1 font-mono text-[10px] font-medium text-[#ffe8b5] hover:border-[#f2c464]/80 hover:text-white"
+                      >
+                        <ExternalLink className="h-3 w-3 shrink-0" />
+                        Open in Full Tab
+                      </a>
+                    ) : null;
+                  })()}
+                  {onSignInGoogleRedirect && (
+                    <button
+                      type="button"
+                      disabled={authBusy}
+                      onClick={onSignInGoogleRedirect}
+                      className="mech-btn cursor-pointer rounded-md border border-white/[0.18] px-2.5 py-1 font-mono text-[10px] font-medium text-[#efe5cf] hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      Try Redirect Sign-In
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
           )}
 

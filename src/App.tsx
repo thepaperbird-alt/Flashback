@@ -1134,6 +1134,7 @@ export default function App() {
   const [authUser, setAuthUser] = useState<LiveTvAuthUser | null>(null);
   const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [showPopupFallback, setShowPopupFallback] = useState(false);
   const [isLiveSyncing, setIsLiveSyncing] = useState(false);
 
   const playerContainerRef = useRef<HTMLDivElement | null>(null);
@@ -1803,6 +1804,22 @@ export default function App() {
       void loadFirebaseDeps()
         .then(({ authMod, fb, sync }) => {
           if (!active) return;
+          void fb.completeGoogleRedirectSignIn().catch((err: unknown) => {
+            if (!active) return;
+            const code =
+              err && typeof err === 'object' && 'code' in err
+                ? String((err as { code: unknown }).code)
+                : '';
+            if (code === 'auth/unauthorized-domain') {
+              setAuthError(
+                'This domain is not authorized for Google Sign-In yet in your Firebase project settings.'
+              );
+            } else if (code && code !== 'auth/popup-closed-by-user') {
+              setAuthError(
+                'Could not complete Google redirect sign-in. Please try again.'
+              );
+            }
+          });
           unsubscribe = authMod.onAuthStateChanged(fb.auth, (firebaseUser) => {
             if (!active) return;
             if (!firebaseUser) {
@@ -1964,6 +1981,7 @@ export default function App() {
 
   const handleSignInGoogle = useCallback(() => {
     setAuthError(null);
+    setShowPopupFallback(false);
     const deps = cachedFirebaseDeps;
     if (!deps) {
       setAuthBusy(true);
@@ -1981,7 +1999,7 @@ export default function App() {
     }
 
     // Call signInWithPopup synchronously in the click event stack (no await before it)
-    // so Safari/Chrome and embedded frames keep the user gesture and do not block the popup.
+    // so browsers preserve user activation and do not block the popup.
     setAuthBusy(true);
     void deps.fb
       .signInWithGoogle()
@@ -1997,8 +2015,17 @@ export default function App() {
           return;
         }
         if (code === 'auth/popup-blocked') {
+          let inIframe = false;
+          try {
+            inIframe = window.self !== window.top;
+          } catch {
+            inIframe = true;
+          }
+          setShowPopupFallback(true);
           setAuthError(
-            'Your browser blocked the Google sign-in popup. Check the popup icon in the address bar or open RetroTube in its own browser tab and try again.'
+            inIframe
+              ? 'Browsers often block Google sign-in popups inside this preview frame even when popups are allowed. Open RetroTube in a full browser tab to sign in.'
+              : 'Your browser blocked the Google sign-in popup. Use redirect sign-in below instead.'
           );
         } else if (code === 'auth/unauthorized-domain') {
           setAuthError(
@@ -2011,6 +2038,31 @@ export default function App() {
       .finally(() => {
         setAuthBusy(false);
       });
+  }, []);
+
+  const handleSignInGoogleRedirect = useCallback(async () => {
+    setAuthBusy(true);
+    setAuthError(null);
+    setShowPopupFallback(false);
+    try {
+      const { fb } = await loadFirebaseDeps();
+      await fb.signInWithGoogleRedirect();
+    } catch (err) {
+      const code =
+        err && typeof err === 'object' && 'code' in err
+          ? String((err as { code: unknown }).code)
+          : '';
+      if (code === 'auth/unauthorized-domain') {
+        setAuthError(
+          'This domain is not authorized for Google Sign-In yet in your Firebase project settings.'
+        );
+      } else {
+        setAuthError(
+          'Could not start redirect sign-in. Please open RetroTube in a full browser tab and try again.'
+        );
+      }
+      setAuthBusy(false);
+    }
   }, []);
 
   const handleSignOut = useCallback(async () => {
@@ -2641,6 +2693,7 @@ export default function App() {
             authReady={authReady}
             authBusy={authBusy}
             authError={authError}
+            showPopupFallback={showPopupFallback}
             isSyncing={isLiveSyncing}
             savedConfigHint={savedConfigHint}
             onClose={() => setIsLiveModalOpen(false)}
@@ -2650,6 +2703,7 @@ export default function App() {
             onExitToRetroTube={handleExitLiveTvToRetroTube}
             onDisconnect={handleDisconnectLiveTv}
             onSignInGoogle={handleSignInGoogle}
+            onSignInGoogleRedirect={handleSignInGoogleRedirect}
             onSignOut={handleSignOut}
           />
         </Suspense>
