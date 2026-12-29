@@ -85,6 +85,12 @@ export function isSafeHttpUrl(raw?: unknown): string | null {
   }
 }
 
+export function needsMixedContentProxy(serverUrl: string): boolean {
+  const pageIsHttps =
+    typeof window !== 'undefined' && window.location.protocol === 'https:';
+  return pageIsHttps && serverUrl.trim().toLowerCase().startsWith('http://');
+}
+
 function buildApiUrl(
   baseUrl: string,
   username: string,
@@ -113,6 +119,37 @@ export function buildXtreamStreamUrl(
   return `${safeBase}/live/${encUser}/${encPass}/${encId}.${safeExt}`;
 }
 
+export async function createProxiedStreamUrl(
+  creds: XtreamCredentials,
+  streamId: string,
+  ext: 'm3u8' | 'ts' = 'm3u8',
+  signal?: AbortSignal
+): Promise<string> {
+  const normalizedServerUrl = normalizeXtreamServerUrl(creds.serverUrl);
+  const res = await fetch('/api/iptv/stream-session', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      serverUrl: normalizedServerUrl,
+      username: creds.username.trim(),
+      password: creds.password,
+      streamId,
+      ext,
+    }),
+    signal,
+  });
+
+  const contentType = res.headers.get('content-type') || '';
+  if (!res.ok || !contentType.includes('application/json')) {
+    throw new Error('Could not initialize Live TV stream proxy.');
+  }
+  const data = (await res.json()) as { streamPath?: unknown };
+  if (typeof data.streamPath !== 'string' || !data.streamPath.startsWith('/api/iptv/')) {
+    throw new Error('Invalid stream proxy response.');
+  }
+  return data.streamPath;
+}
+
 function explainNetworkError(baseUrl: string, err: unknown): Error {
   if (err instanceof Error && err.name === 'AbortError') {
     return new Error('Connection timed out. Check your server URL and try again.');
@@ -124,7 +161,7 @@ function explainNetworkError(baseUrl: string, err: unknown): Error {
 
   if (pageIsHttps && targetIsHttp) {
     return new Error(
-      'Your browser blocked an http:// IPTV server on this https:// page. Use an https:// server URL from your provider if available.'
+      'Could not connect to your http:// IPTV server from this host. Use an https:// URL from your provider if available, or run RetroTube with its Live TV proxy server.'
     );
   }
 
@@ -164,6 +201,75 @@ async function fetchJsonWithTimeout(
   }
 }
 
+async function fetchViaServerProxy(
+  baseUrl: string,
+  username: string,
+  password: string,
+  action: 'get_live_categories' | 'get_live_streams' | undefined,
+  timeoutMs: number,
+  externalSignal?: AbortSignal
+): Promise<unknown> {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+
+  const onExternalAbort = () => controller.abort();
+  externalSignal?.addEventListener('abort', onExternalAbort, { once: true });
+
+  try {
+    const res = await fetch('/api/iptv/player_api', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        serverUrl: baseUrl,
+        username,
+        password,
+        ...(action ? { action } : {}),
+      }),
+      signal: controller.signal,
+    });
+
+    const contentType = res.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) {
+      throw new Error(
+        'This hosting site does not have the Live TV proxy active for http:// servers. Use an https:// server URL from your provider if available.'
+      );
+    }
+
+    const payload = (await res.json()) as unknown;
+    if (!res.ok) {
+      const errMsg =
+        payload &&
+        typeof payload === 'object' &&
+        'error' in payload &&
+        typeof (payload as { error?: unknown }).error === 'string'
+          ? (payload as { error: string }).error
+          : `Server returned HTTP ${res.status}.`;
+      throw new Error(errMsg);
+    }
+    return payload;
+  } finally {
+    window.clearTimeout(timer);
+    externalSignal?.removeEventListener('abort', onExternalAbort);
+  }
+}
+
+function isServerAuthOrProxyError(err: unknown): boolean {
+  return (
+    err instanceof Error &&
+    (err.message.startsWith('Server ') ||
+      err.message.startsWith('Invalid Xtream') ||
+      err.message.startsWith('This Xtream') ||
+      err.message.startsWith('Unexpected response') ||
+      err.message.startsWith('This hosting site') ||
+      err.message.startsWith('Private or internal') ||
+      err.message.startsWith('That destination') ||
+      err.message.startsWith('That server resolves') ||
+      err.message.startsWith('Could not resolve') ||
+      err.message.startsWith('Could not reach') ||
+      err.message.startsWith('Connection timed out'))
+  );
+}
+
 export async function connectXtreamLiveTv(
   rawCreds: XtreamCredentials,
   signal?: AbortSignal
@@ -180,35 +286,42 @@ export async function connectXtreamLiveTv(
   let rawCategories: unknown = [];
   let rawStreams: unknown = [];
 
-  try {
+  const runBatch = async (useProxy: boolean) => {
+    const fetchAction = (
+      action: 'get_live_categories' | 'get_live_streams' | undefined,
+      timeoutMs: number
+    ) =>
+      useProxy
+        ? fetchViaServerProxy(
+            normalizedServerUrl,
+            username,
+            password,
+            action,
+            timeoutMs,
+            signal
+          )
+        : fetchJsonWithTimeout(
+            buildApiUrl(normalizedServerUrl, username, password, action),
+            timeoutMs,
+            signal
+          );
+
     const [authRes, catRes, streamRes] = await Promise.allSettled([
-      fetchJsonWithTimeout(
-        buildApiUrl(normalizedServerUrl, username, password),
-        10000,
-        signal
-      ),
-      fetchJsonWithTimeout(
-        buildApiUrl(normalizedServerUrl, username, password, 'get_live_categories'),
-        12000,
-        signal
-      ),
-      fetchJsonWithTimeout(
-        buildApiUrl(normalizedServerUrl, username, password, 'get_live_streams'),
-        18000,
-        signal
-      ),
+      fetchAction(undefined, 12000),
+      fetchAction('get_live_categories', 14000),
+      fetchAction('get_live_streams', 20000),
     ]);
 
     if (authRes.status === 'rejected') {
       throw authRes.reason;
     }
-    authPayload = authRes.value;
+    const nextAuthPayload = authRes.value;
 
-    if (!authPayload || typeof authPayload !== 'object') {
+    if (!nextAuthPayload || typeof nextAuthPayload !== 'object') {
       throw new Error('Unexpected response from Xtream server.');
     }
 
-    const userInfo = (authPayload as { user_info?: Record<string, unknown> })
+    const userInfo = (nextAuthPayload as { user_info?: Record<string, unknown> })
       .user_info;
     if (!userInfo || Number(userInfo.auth) !== 1) {
       throw new Error('Invalid Xtream username or password.');
@@ -226,16 +339,35 @@ export async function connectXtreamLiveTv(
     if (streamRes.status === 'rejected') {
       throw streamRes.reason;
     }
-    rawStreams = streamRes.value;
-    rawCategories = catRes.status === 'fulfilled' ? catRes.value : [];
+
+    return {
+      authPayload: nextAuthPayload,
+      rawStreams: streamRes.value,
+      rawCategories: catRes.status === 'fulfilled' ? catRes.value : [],
+    };
+  };
+
+  try {
+    const preferProxy = needsMixedContentProxy(normalizedServerUrl);
+    let data;
+    if (preferProxy) {
+      data = await runBatch(true);
+    } else {
+      try {
+        data = await runBatch(false);
+      } catch (directErr) {
+        if (isServerAuthOrProxyError(directErr)) {
+          throw directErr;
+        }
+        // Fallback through same-origin proxy when an https:// provider blocks browser CORS
+        data = await runBatch(true);
+      }
+    }
+    authPayload = data.authPayload;
+    rawStreams = data.rawStreams;
+    rawCategories = data.rawCategories;
   } catch (err) {
-    if (
-      err instanceof Error &&
-      (err.message.startsWith('Server ') ||
-        err.message.startsWith('Invalid Xtream') ||
-        err.message.startsWith('This Xtream') ||
-        err.message.startsWith('Unexpected response'))
-    ) {
+    if (isServerAuthOrProxyError(err)) {
       throw err;
     }
     throw explainNetworkError(normalizedServerUrl, err);

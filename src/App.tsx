@@ -29,7 +29,9 @@ import type { SavedLiveTvConfig } from './utils/liveTvSync';
 import {
   buildXtreamStreamUrl,
   connectXtreamLiveTv,
+  createProxiedStreamUrl,
   getPlaylistFavoriteChannels,
+  needsMixedContentProxy,
   type XtreamCategory,
   type XtreamChannel,
   type XtreamCredentials,
@@ -1209,15 +1211,51 @@ export default function App() {
     return livePlaybackChannels[0] ?? liveChannels[0] ?? null;
   }, [activeLiveChannelId, liveChannels, livePlaybackChannels]);
 
-  const liveStreamUrl = useMemo(() => {
+  const [liveStreamUrl, setLiveStreamUrl] = useState<string | null>(null);
+
+  useEffect(() => {
     if (!isLiveMode || !isPoweredOn || !liveCreds || !activeLiveChannel) {
-      return null;
+      setLiveStreamUrl(null);
+      return;
     }
-    try {
-      return buildXtreamStreamUrl(liveCreds, activeLiveChannel.id, 'm3u8');
-    } catch {
-      return null;
+
+    if (!needsMixedContentProxy(liveCreds.serverUrl)) {
+      try {
+        setLiveStreamUrl(
+          buildXtreamStreamUrl(liveCreds, activeLiveChannel.id, 'm3u8')
+        );
+      } catch {
+        setLiveStreamUrl(null);
+      }
+      return;
     }
+
+    const controller = new AbortController();
+    let active = true;
+    setLiveStreamUrl(null);
+
+    void createProxiedStreamUrl(
+      liveCreds,
+      activeLiveChannel.id,
+      'm3u8',
+      controller.signal
+    )
+      .then((proxiedPath) => {
+        if (active) setLiveStreamUrl(proxiedPath);
+      })
+      .catch(() => {
+        if (active && !controller.signal.aborted) {
+          setLiveStreamUrl(null);
+          setLiveError(
+            'Could not start the Live TV proxy for this channel. Try another channel.'
+          );
+        }
+      });
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
   }, [activeLiveChannel, isLiveMode, isPoweredOn, liveCreds]);
 
   const connectedServerHost = useMemo(() => {
