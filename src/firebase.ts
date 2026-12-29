@@ -85,12 +85,32 @@ async function testConnection() {
 }
 void testConnection();
 
+const REDIRECT_PENDING_KEY = 'rt_google_redirect_pending';
+
+function setRedirectPending(pending: boolean) {
+  try {
+    if (pending) {
+      window.sessionStorage.setItem(REDIRECT_PENDING_KEY, '1');
+    } else {
+      window.sessionStorage.removeItem(REDIRECT_PENDING_KEY);
+    }
+  } catch {
+    // Ignore storage access errors in restricted browsing modes
+  }
+}
+
 export function signInWithGoogle() {
   return signInWithPopup(auth, googleProvider);
 }
 
-export function signInWithGoogleRedirect() {
-  return signInWithRedirect(auth, googleProvider);
+export async function signInWithGoogleRedirect() {
+  setRedirectPending(true);
+  try {
+    return await signInWithRedirect(auth, googleProvider);
+  } catch (err) {
+    setRedirectPending(false);
+    throw err;
+  }
 }
 
 export function completeGoogleRedirectSignIn() {
@@ -98,5 +118,6 @@ export function completeGoogleRedirectSignIn() {
 }
 
 export async function signOutAccount() {
+  setRedirectPending(false);
   return signOut(auth);
 }

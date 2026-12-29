@@ -1794,33 +1794,225 @@ export default function App() {
     [cancelPendingFavoritesSave]
   );
 
-  // Lazy-load Firebase Auth after first paint; fetch only tiny saved config (<1 KB)
+  const applySignedInUserRef = useRef<
+    | ((
+        firebaseUser: import('firebase/auth').User,
+        sync: typeof import('./utils/liveTvSync')
+      ) => void)
+    | null
+  >(null);
+
+  // Lazy-load Firebase Auth after first paint (or immediately when returning
+  // from a Google redirect sign-in); fetch only tiny saved config (<1 KB)
   // without downloading the full IPTV playlist until user clicks LIVE TV.
   useEffect(() => {
     let active = true;
     let unsubscribe: (() => void) | null = null;
+    const REDIRECT_PENDING_KEY = 'rt_google_redirect_pending';
+    let wasRedirectPending = false;
+    try {
+      wasRedirectPending =
+        window.sessionStorage.getItem(REDIRECT_PENDING_KEY) === '1';
+    } catch {
+      wasRedirectPending = false;
+    }
 
-    const initTimer = window.setTimeout(() => {
-      void loadFirebaseDeps()
-        .then(({ authMod, fb, sync }) => {
-          if (!active) return;
-          void fb.completeGoogleRedirectSignIn().catch((err: unknown) => {
-            if (!active) return;
-            const code =
-              err && typeof err === 'object' && 'code' in err
-                ? String((err as { code: unknown }).code)
-                : '';
-            if (code === 'auth/unauthorized-domain') {
-              const host = window.location.hostname;
-              setAuthError(
-                `The domain "${host}" is not authorized for Google Sign-In yet. Add it in Firebase Console → Authentication → Settings → Authorized domains.`
-              );
-            } else if (code && code !== 'auth/popup-closed-by-user') {
-              setAuthError(
-                'Could not complete Google redirect sign-in. Please try again.'
-              );
+    const clearRedirectPending = () => {
+      try {
+        window.sessionStorage.removeItem(REDIRECT_PENDING_KEY);
+      } catch {
+        // Ignore storage errors
+      }
+    };
+
+    const applySignedInUser = (
+      firebaseUser: import('firebase/auth').User,
+      sync: typeof import('./utils/liveTvSync')
+    ) => {
+      if (!active) return;
+      clearRedirectPending();
+
+      if (!firebaseUser.emailVerified) {
+        setAuthUser(null);
+        authUserRef.current = null;
+        setAuthReady(true);
+        setAuthError(
+          'Please sign in with a verified Google account to sync Live TV settings.'
+        );
+        return;
+      }
+
+      const nextUser: LiveTvAuthUser = {
+        uid: firebaseUser.uid,
+        displayName: firebaseUser.displayName,
+        email: firebaseUser.email,
+      };
+      setAuthUser(nextUser);
+      authUserRef.current = nextUser;
+      setAuthReady(true);
+      setAuthError(null);
+      setShowPopupFallback(false);
+
+      if (restoredUidRef.current === firebaseUser.uid) {
+        return;
+      }
+      restoredUidRef.current = firebaseUser.uid;
+
+      void (async () => {
+        try {
+          const saved = await sync.loadSavedLiveTvConfig(firebaseUser.uid);
+          if (!active || authUserRef.current?.uid !== firebaseUser.uid) {
+            return;
+          }
+
+          if (!saved) {
+            // If user connected a session-only playlist before signing in, save it now
+            const sessionCreds = liveCredsRef.current;
+            const sessionChannels = liveChannelsRef.current;
+            const sessionFavorites = favoriteChannelIdsRef.current;
+            if (sessionCreds && sessionChannels.length > 0) {
+              const lineup = resolveLivePlaybackLineup(
+                sessionChannels,
+                sessionFavorites
+              ).channels;
+              const activeCh =
+                sessionChannels.find(
+                  (c) => c.id === activeLiveChannelIdRef.current
+                ) ??
+                lineup[0] ??
+                sessionChannels[0];
+              setIsLiveSyncing(true);
+              try {
+                await sync.saveLiveTvConfig(
+                  firebaseUser.uid,
+                  sessionCreds,
+                  {
+                    id: activeCh.id,
+                    name: activeCh.name,
+                  },
+                  sessionFavorites
+                );
+                loadedFromAccountRef.current = true;
+                savedConfigRef.current = {
+                  ...sessionCreds,
+                  lastChannelId: activeCh.id,
+                  lastChannelName: activeCh.name,
+                  favoriteChannelIds: sessionFavorites,
+                };
+                setHasSavedConfig(true);
+                lastPersistedChannelIdRef.current = activeCh.id;
+                lastPersistedFavoritesKeyRef.current =
+                  sessionFavorites.join(',');
+                setSavedConfigHint({
+                  serverUrl: sessionCreds.serverUrl,
+                  username: sessionCreds.username,
+                });
+              } catch {
+                setAuthError(
+                  'Signed in, but could not save your current Live TV settings yet.'
+                );
+              } finally {
+                setIsLiveSyncing(false);
+              }
             }
+            return;
+          }
+
+          loadedFromAccountRef.current = true;
+          savedConfigRef.current = saved;
+          setHasSavedConfig(true);
+          setSavedConfigHint({
+            serverUrl: saved.serverUrl,
+            username: saved.username,
           });
+          setFavoriteChannelIds(saved.favoriteChannelIds);
+          lastPersistedChannelIdRef.current = saved.lastChannelId || null;
+          lastPersistedFavoritesKeyRef.current =
+            saved.favoriteChannelIds.join(',');
+        } catch {
+          if (!active || authUserRef.current?.uid !== firebaseUser.uid) {
+            return;
+          }
+          setAuthError(
+            'Could not load your saved Live TV settings right now.'
+          );
+        }
+      })();
+    };
+
+    applySignedInUserRef.current = applySignedInUser;
+
+    if (wasRedirectPending) {
+      setIsLiveModalOpen(true);
+      setAuthBusy(true);
+    }
+
+    const startAuth = () => {
+      void loadFirebaseDeps()
+        .then(async ({ authMod, fb, sync }) => {
+          if (!active) return;
+
+          if (wasRedirectPending) {
+            try {
+              const cred = await fb.completeGoogleRedirectSignIn();
+              if (!active) return;
+              if (cred?.user) {
+                applySignedInUser(cred.user, sync);
+              } else if (fb.auth.currentUser) {
+                applySignedInUser(fb.auth.currentUser, sync);
+              } else {
+                clearRedirectPending();
+                setShowPopupFallback(true);
+                setAuthError(
+                  'Your browser did not preserve the Google redirect sign-in on return (common with third-party cookie/privacy blocking). Try Sign in with Google (popup) in a full browser tab instead.'
+                );
+              }
+            } catch (err: unknown) {
+              if (!active) return;
+              clearRedirectPending();
+              const code =
+                err && typeof err === 'object' && 'code' in err
+                  ? String((err as { code: unknown }).code)
+                  : '';
+              if (code === 'auth/unauthorized-domain') {
+                const host = window.location.hostname;
+                setAuthError(
+                  `The domain "${host}" is not authorized for Google Sign-In yet. Add it in Firebase Console → Authentication → Settings → Authorized domains.`
+                );
+              } else if (code && code !== 'auth/popup-closed-by-user') {
+                setAuthError(
+                  'Could not complete Google redirect sign-in. Please try Sign in with Google (popup) in a full browser tab.'
+                );
+              }
+            } finally {
+              if (active) setAuthBusy(false);
+            }
+          } else {
+            void fb
+              .completeGoogleRedirectSignIn()
+              .then((cred) => {
+                if (!active) return;
+                if (cred?.user) applySignedInUser(cred.user, sync);
+              })
+              .catch((err: unknown) => {
+                if (!active) return;
+                const code =
+                  err && typeof err === 'object' && 'code' in err
+                    ? String((err as { code: unknown }).code)
+                    : '';
+                if (code === 'auth/unauthorized-domain') {
+                  const host = window.location.hostname;
+                  setAuthError(
+                    `The domain "${host}" is not authorized for Google Sign-In yet. Add it in Firebase Console → Authentication → Settings → Authorized domains.`
+                  );
+                } else if (code && code !== 'auth/popup-closed-by-user') {
+                  setAuthError(
+                    'Could not complete Google redirect sign-in. Please try again.'
+                  );
+                }
+              });
+          }
+
           unsubscribe = authMod.onAuthStateChanged(fb.auth, (firebaseUser) => {
             if (!active) return;
             if (!firebaseUser) {
@@ -1859,120 +2051,22 @@ export default function App() {
               return;
             }
 
-            if (!firebaseUser.emailVerified) {
-              setAuthUser(null);
-              authUserRef.current = null;
-              setAuthReady(true);
-              setAuthError(
-                'Please sign in with a verified Google account to sync Live TV settings.'
-              );
-              return;
-            }
-
-            const nextUser: LiveTvAuthUser = {
-              uid: firebaseUser.uid,
-              displayName: firebaseUser.displayName,
-              email: firebaseUser.email,
-            };
-            setAuthUser(nextUser);
-            authUserRef.current = nextUser;
-            setAuthReady(true);
-            setAuthError(null);
-
-            if (restoredUidRef.current === firebaseUser.uid) {
-              return;
-            }
-            restoredUidRef.current = firebaseUser.uid;
-
-            void (async () => {
-              try {
-                const saved = await sync.loadSavedLiveTvConfig(firebaseUser.uid);
-                if (!active || authUserRef.current?.uid !== firebaseUser.uid) {
-                  return;
-                }
-
-                if (!saved) {
-                  // If user connected a session-only playlist before signing in, save it now
-                  const sessionCreds = liveCredsRef.current;
-                  const sessionChannels = liveChannelsRef.current;
-                  const sessionFavorites = favoriteChannelIdsRef.current;
-                  if (sessionCreds && sessionChannels.length > 0) {
-                    const lineup = resolveLivePlaybackLineup(
-                      sessionChannels,
-                      sessionFavorites
-                    ).channels;
-                    const activeCh =
-                      sessionChannels.find(
-                        (c) => c.id === activeLiveChannelIdRef.current
-                      ) ??
-                      lineup[0] ??
-                      sessionChannels[0];
-                    setIsLiveSyncing(true);
-                    try {
-                      await sync.saveLiveTvConfig(
-                        firebaseUser.uid,
-                        sessionCreds,
-                        {
-                          id: activeCh.id,
-                          name: activeCh.name,
-                        },
-                        sessionFavorites
-                      );
-                      loadedFromAccountRef.current = true;
-                      savedConfigRef.current = {
-                        ...sessionCreds,
-                        lastChannelId: activeCh.id,
-                        lastChannelName: activeCh.name,
-                        favoriteChannelIds: sessionFavorites,
-                      };
-                      setHasSavedConfig(true);
-                      lastPersistedChannelIdRef.current = activeCh.id;
-                      lastPersistedFavoritesKeyRef.current =
-                        sessionFavorites.join(',');
-                      setSavedConfigHint({
-                        serverUrl: sessionCreds.serverUrl,
-                        username: sessionCreds.username,
-                      });
-                    } catch {
-                      setAuthError(
-                        'Signed in, but could not save your current Live TV settings yet.'
-                      );
-                    } finally {
-                      setIsLiveSyncing(false);
-                    }
-                  }
-                  return;
-                }
-
-                loadedFromAccountRef.current = true;
-                savedConfigRef.current = saved;
-                setHasSavedConfig(true);
-                setSavedConfigHint({
-                  serverUrl: saved.serverUrl,
-                  username: saved.username,
-                });
-                setFavoriteChannelIds(saved.favoriteChannelIds);
-                lastPersistedChannelIdRef.current = saved.lastChannelId || null;
-                lastPersistedFavoritesKeyRef.current =
-                  saved.favoriteChannelIds.join(',');
-              } catch {
-                if (!active || authUserRef.current?.uid !== firebaseUser.uid) {
-                  return;
-                }
-                setAuthError(
-                  'Could not load your saved Live TV settings right now.'
-                );
-              }
-            })();
+            applySignedInUser(firebaseUser, sync);
           });
         })
         .catch(() => {
-          if (active) setAuthReady(true);
+          if (active) {
+            setAuthReady(true);
+            setAuthBusy(false);
+          }
         });
-    }, 350);
+    };
+
+    const initTimer = window.setTimeout(startAuth, wasRedirectPending ? 0 : 350);
 
     return () => {
       active = false;
+      applySignedInUserRef.current = null;
       window.clearTimeout(initTimer);
       if (unsubscribe) unsubscribe();
       cancelPendingLastChannelSave();
@@ -2004,6 +2098,11 @@ export default function App() {
     setAuthBusy(true);
     void deps.fb
       .signInWithGoogle()
+      .then((cred) => {
+        if (cred?.user) {
+          applySignedInUserRef.current?.(cred.user, deps.sync);
+        }
+      })
       .catch((err: unknown) => {
         const code =
           err && typeof err === 'object' && 'code' in err
@@ -2025,8 +2124,8 @@ export default function App() {
           setShowPopupFallback(true);
           setAuthError(
             inIframe
-              ? 'Browsers often block Google sign-in popups inside this preview frame even when popups are allowed. Open RetroTube in a full browser tab to sign in.'
-              : 'Your browser blocked the Google sign-in popup. Use redirect sign-in below instead.'
+              ? 'Browsers block Google sign-in popups inside this preview frame. Open RetroTube in a full browser tab and sign in there (stay in the new tab — this preview keeps a separate session).'
+              : 'Your browser blocked the Google sign-in popup. Allow popups for this site or try redirect sign-in below.'
           );
         } else if (code === 'auth/unauthorized-domain') {
           const host = window.location.hostname;
