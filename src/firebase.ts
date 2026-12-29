@@ -83,7 +83,7 @@ async function testConnection() {
 }
 void testConnection();
 
-export async function signInWithGoogle() {
+export function signInWithGoogle() {
   return signInWithPopup(auth, googleProvider);
 }
 

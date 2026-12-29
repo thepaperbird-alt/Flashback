@@ -45,19 +45,25 @@ const LiveTvModal = lazy(() =>
   import('./components/LiveTvModal').then((m) => ({ default: m.LiveTvModal }))
 );
 
-let firebaseDepsPromise: Promise<{
+type FirebaseDepsBundle = {
   authMod: typeof import('firebase/auth');
   fb: typeof import('./firebase');
   sync: typeof import('./utils/liveTvSync');
-}> | null = null;
+};
 
-function loadFirebaseDeps() {
+let firebaseDepsPromise: Promise<FirebaseDepsBundle> | null = null;
+let cachedFirebaseDeps: FirebaseDepsBundle | null = null;
+
+function loadFirebaseDeps(): Promise<FirebaseDepsBundle> {
   if (!firebaseDepsPromise) {
     firebaseDepsPromise = Promise.all([
       import('firebase/auth'),
       import('./firebase'),
       import('./utils/liveTvSync'),
-    ]).then(([authMod, fb, sync]) => ({ authMod, fb, sync }));
+    ]).then(([authMod, fb, sync]) => {
+      cachedFirebaseDeps = { authMod, fb, sync };
+      return cachedFirebaseDeps;
+    });
   }
   return firebaseDepsPromise;
 }
@@ -1956,37 +1962,55 @@ export default function App() {
     };
   }, [cancelPendingFavoritesSave, cancelPendingLastChannelSave]);
 
-  const handleSignInGoogle = useCallback(async () => {
-    setAuthBusy(true);
+  const handleSignInGoogle = useCallback(() => {
     setAuthError(null);
-    try {
-      const { fb } = await loadFirebaseDeps();
-      await fb.signInWithGoogle();
-    } catch (err) {
-      const code =
-        err && typeof err === 'object' && 'code' in err
-          ? String((err as { code: unknown }).code)
-          : '';
-      if (
-        code === 'auth/popup-closed-by-user' ||
-        code === 'auth/cancelled-popup-request'
-      ) {
-        return;
-      }
-      if (code === 'auth/popup-blocked') {
-        setAuthError(
-          'Your browser blocked the Google sign-in popup. Please allow popups for this site and try again.'
-        );
-      } else if (code === 'auth/unauthorized-domain') {
-        setAuthError(
-          'This domain is not authorized for Google Sign-In yet in your Firebase project settings.'
-        );
-      } else {
-        setAuthError('Could not complete Google Sign-In. Please try again.');
-      }
-    } finally {
-      setAuthBusy(false);
+    const deps = cachedFirebaseDeps;
+    if (!deps) {
+      setAuthBusy(true);
+      void loadFirebaseDeps()
+        .then(() => {
+          setAuthError('Sign-in is ready now. Please tap Sign in with Google again.');
+        })
+        .catch(() => {
+          setAuthError('Could not load Google Sign-In. Please try again.');
+        })
+        .finally(() => {
+          setAuthBusy(false);
+        });
+      return;
     }
+
+    // Call signInWithPopup synchronously in the click event stack (no await before it)
+    // so Safari/Chrome and embedded frames keep the user gesture and do not block the popup.
+    setAuthBusy(true);
+    void deps.fb
+      .signInWithGoogle()
+      .catch((err: unknown) => {
+        const code =
+          err && typeof err === 'object' && 'code' in err
+            ? String((err as { code: unknown }).code)
+            : '';
+        if (
+          code === 'auth/popup-closed-by-user' ||
+          code === 'auth/cancelled-popup-request'
+        ) {
+          return;
+        }
+        if (code === 'auth/popup-blocked') {
+          setAuthError(
+            'Your browser blocked the Google sign-in popup. Check the popup icon in the address bar or open RetroTube in its own browser tab and try again.'
+          );
+        } else if (code === 'auth/unauthorized-domain') {
+          setAuthError(
+            'This domain is not authorized for Google Sign-In yet in your Firebase project settings.'
+          );
+        } else {
+          setAuthError('Could not complete Google Sign-In. Please try again.');
+        }
+      })
+      .finally(() => {
+        setAuthBusy(false);
+      });
   }, []);
 
   const handleSignOut = useCallback(async () => {
@@ -2144,6 +2168,7 @@ export default function App() {
     unlockRetroAudio();
     playRemoteClick();
     setLiveError(null);
+    void loadFirebaseDeps();
 
     if (!liveCreds || liveChannels.length === 0) {
       if (savedConfigRef.current) {
