@@ -1,4 +1,6 @@
 import { useEffect, useState, type ReactNode, type RefObject } from 'react';
+import type { RegionKey } from '../data/indianPlaylists';
+import { RegionLeverSwitch } from './RegionLeverSwitch';
 import { StaticNoiseCanvas } from './StaticNoiseCanvas';
 
 export interface OsdMessage {
@@ -24,6 +26,8 @@ interface CrtTelevisionProps {
   decadeLabel: string;
   elapsedSeconds: number;
   maxSeconds: number;
+  region: RegionKey;
+  onToggleRegion: () => void;
   onQuickPowerOn: () => void;
   onScreenClick: () => void;
 }
@@ -51,6 +55,8 @@ export function CrtTelevision({
   decadeLabel,
   elapsedSeconds,
   maxSeconds,
+  region,
+  onToggleRegion,
   onQuickPowerOn,
   onScreenClick,
 }: CrtTelevisionProps) {
@@ -262,7 +268,9 @@ export function CrtTelevision({
                         <span aria-hidden="true" className="text-zinc-500">
                           ·
                         </span>
-                        <span className="text-zinc-300">{decadeLabel}S</span>
+                        <span className="text-zinc-300">
+                          {region === 'IN' ? `IN · ${decadeLabel}S` : `${decadeLabel}S`}
+                        </span>
                         <span aria-hidden="true" className="text-zinc-500">
                           ·
                         </span>
@@ -324,16 +332,12 @@ export function CrtTelevision({
               <div className="chassis-vents h-2.5 w-14 rounded-xs border border-black/75 sm:w-20" />
             </div>
 
-            {/* Center: Subtle Molded Hardware Trim Strip */}
-            <div
-              aria-hidden="true"
-              className="flex items-center gap-2.5 opacity-80"
-            >
-              <span className="h-[2px] w-6 rounded-full bg-black/75 shadow-[0_1px_0_rgba(255,240,215,0.12)] sm:w-10" />
-              <span className="font-mono text-[8.5px] tracking-[0.22em] text-[#a79c89] sm:text-[9px]">
-                COLOR CRT · HI-FI
-              </span>
-              <span className="h-[2px] w-6 rounded-full bg-black/75 shadow-[0_1px_0_rgba(255,240,215,0.12)] sm:w-10" />
+            {/* Center: Physical Riveted US / IN Rotary Lever Switch */}
+            <div className="relative flex flex-col items-center">
+              <RegionLeverSwitch
+                region={region}
+                onToggleRegion={onToggleRegion}
+              />
             </div>
 
             {/* Right: Smoked Acrylic IR Window & Physical Jewel Power Lamp */}

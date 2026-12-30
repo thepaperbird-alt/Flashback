@@ -18,7 +18,15 @@ export type ChannelFilter =
   | 'Comedy Skit'
   | 'News'
   | 'Music Video'
-  | 'Gag Reel';
+  | 'Gag Reel'
+  | 'Doordarshan'
+  | 'Interview'
+  | 'Talk Show'
+  | 'Cooking'
+  | 'Documentary'
+  | 'Making & DIY'
+  | 'Kids & Classic'
+  | 'Shark Tank';
 
 interface RemoteControlProps {
   decades: DecadeKey[];

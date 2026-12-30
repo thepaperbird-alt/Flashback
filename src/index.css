@@ -752,12 +752,135 @@
   }
 }
 
+/* ==========================================================================
+   VINTAGE BRUSHED-STEEL US / IN ROTARY LEVER SWITCH
+   ========================================================================== */
+
+.lever-switch-btn {
+  overflow: visible;
+}
+
+.lever-plate {
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(60, 48, 34, 0.06) 0px,
+      rgba(60, 48, 34, 0.06) 1px,
+      transparent 2px
+    ),
+    radial-gradient(ellipse 90% 80% at 32% 24%, rgba(255, 250, 238, 0.35), transparent 62%),
+    radial-gradient(ellipse 70% 60% at 78% 76%, rgba(88, 72, 52, 0.25), transparent 65%),
+    linear-gradient(
+      172deg,
+      #d8cfbe 0%,
+      #c1b6a2 26%,
+      #a89c87 64%,
+      #958873 100%
+    );
+  box-shadow:
+    0 3px 6px rgba(0, 0, 0, 0.85),
+    0 1px 0 rgba(255, 240, 215, 0.14),
+    inset 0 1px 0 rgba(255, 250, 240, 0.68),
+    inset 0 -1px 2px rgba(42, 32, 20, 0.62);
+}
+
+.lever-rivet {
+  position: absolute;
+  width: 4.5px;
+  height: 4.5px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 32%, #f0e8d8 0%, #7a7060 55%, #2b241c 100%);
+  box-shadow:
+    inset 0 0.5px 1px rgba(0, 0, 0, 0.65),
+    0 0.5px 0 rgba(255, 248, 230, 0.5);
+}
+
+.lever-arm-pivot {
+  transform-origin: 50% 100%;
+  transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  will-change: transform;
+}
+
+.lever-pos-us {
+  transform: translateX(-50%) rotate(-31deg);
+}
+
+.lever-pos-in {
+  transform: translateX(-50%) rotate(31deg);
+}
+
+.lever-cast-shadow {
+  background: rgba(16, 12, 8, 0.36);
+  filter: blur(2.5px);
+  transform: translateX(calc(-50% + 2.5px)) translateY(2px);
+}
+
+.lever-shaft {
+  background: linear-gradient(
+    90deg,
+    #211912 0%,
+    #5f4f3c 32%,
+    #786650 48%,
+    #352a1e 78%,
+    #18120c 100%
+  );
+  box-shadow:
+    0 2px 3px rgba(0, 0, 0, 0.72),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.6);
+}
+
+.lever-knob {
+  clip-path: polygon(0% 0%, 100% 0%, 84% 100%, 16% 100%);
+  background: linear-gradient(
+    90deg,
+    #161513 0%,
+    #3d3a34 28%,
+    #544f46 42%,
+    #262420 74%,
+    #0e0d0c 100%
+  );
+  box-shadow:
+    0 3px 6px rgba(0, 0, 0, 0.85),
+    inset 0 2px 2px rgba(255, 250, 236, 0.25);
+}
+
+.lever-switch-btn:hover .lever-knob {
+  filter: brightness(1.1);
+}
+
+.lever-hub {
+  background:
+    conic-gradient(
+      from 215deg,
+      #595248 0deg,
+      #cfc8ba 55deg,
+      #8b8376 110deg,
+      #342f29 195deg,
+      #7c7468 280deg,
+      #dfd8c9 325deg,
+      #595248 360deg
+    );
+  border: 1px solid #2b241d;
+  box-shadow:
+    0 3px 5px rgba(0, 0, 0, 0.75),
+    inset 0 1px 1.5px rgba(255, 252, 240, 0.65),
+    inset 0 -2px 3px rgba(20, 15, 10, 0.65);
+}
+
+.lever-hub-bolt {
+  background: radial-gradient(circle at 38% 34%, #4f4a43 0%, #1c1916 58%, #070605 100%);
+  border: 1px solid rgba(255, 248, 232, 0.2);
+  box-shadow: inset 0 1.5px 3px rgba(0, 0, 0, 0.95);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .crt-flicker,
   .crt-hum-bar,
   .crt-power-off-beam,
   .crt-phosphor-afterglow,
-  .crt-power-on-beam {
+  .crt-power-on-beam,
+  .lever-arm-pivot {
     animation: none !important;
+    transition: none !important;
   }
 }

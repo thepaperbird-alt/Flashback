@@ -176,3 +176,50 @@ export function playRemoteClick(): void {
   osc.start(now);
   osc.stop(now + 0.025);
 }
+
+/**
+ * Plays a heavy metallic toggle/detent clunk for the US / IN rotary lever switch.
+ */
+export function playLeverSwitch(volumePercent = 60, isMuted = false): void {
+  if (isMuted) return;
+  const ctx = getAudioContext();
+  if (!ctx || ctx.state !== 'running') return;
+
+  const now = ctx.currentTime;
+  const gainScale = Math.min(1, Math.max(0.14, volumePercent / 100)) * 0.28;
+
+  // Low metallic body clunk
+  const bodyOsc = ctx.createOscillator();
+  const bodyGain = ctx.createGain();
+  bodyOsc.type = 'triangle';
+  bodyOsc.frequency.setValueAtTime(195, now);
+  bodyOsc.frequency.exponentialRampToValueAtTime(58, now + 0.075);
+
+  bodyGain.gain.setValueAtTime(gainScale, now);
+  bodyGain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+
+  bodyOsc.connect(bodyGain);
+  bodyGain.connect(ctx.destination);
+  bodyOsc.start(now);
+  bodyOsc.stop(now + 0.09);
+
+  // Crisp steel detent snap
+  const snapOsc = ctx.createOscillator();
+  const snapGain = ctx.createGain();
+  snapOsc.type = 'square';
+  snapOsc.frequency.setValueAtTime(920, now + 0.015);
+  snapOsc.frequency.exponentialRampToValueAtTime(240, now + 0.045);
+
+  const highpass = ctx.createBiquadFilter();
+  highpass.type = 'highpass';
+  highpass.frequency.value = 500;
+
+  snapGain.gain.setValueAtTime(gainScale * 0.38, now + 0.015);
+  snapGain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+
+  snapOsc.connect(highpass);
+  highpass.connect(snapGain);
+  snapGain.connect(ctx.destination);
+  snapOsc.start(now + 0.015);
+  snapOsc.stop(now + 0.055);
+}

@@ -22,11 +22,20 @@ import {
 } from './components/RemoteControl';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import {
+  INDIAN_DECADE_PLAYLISTS,
+  type PlaylistItem,
+  type RegionKey,
+  type VideoCategory,
+} from './data/indianPlaylists';
+import {
   playChannelStatic,
+  playLeverSwitch,
   playPowerClick,
   playRemoteClick,
   unlockRetroAudio,
 } from './utils/retroAudio';
+
+export type { PlaylistItem, RegionKey, VideoCategory };
 
 /* ==========================================================================
    CURATED DECADE PLAYLISTS — EDIT OR SWAP IN YOUR OWN YOUTUBE IDS HERE
@@ -34,27 +43,10 @@ import {
      id       — YouTube video ID (the part after ?v= in the URL)
      title    — Display name shown in the bottom-left broadcast super
      category — "TV Show" | "Movie Scene" | "Trailer" | "Commercial" |
-                "Stand-Up" | "Comedy Skit" | "News" | "Music Video" | "Gag Reel"
+                "Stand-Up" | "Comedy Skit" | "News" | "Music Video" |
+                "Gag Reel" | "Doordarshan" | "Interview"
      start    — Start timestamp in seconds (e.g. 120 starts at 2:00)
    ========================================================================== */
-
-export type VideoCategory =
-  | 'TV Show'
-  | 'Movie Scene'
-  | 'Trailer'
-  | 'Commercial'
-  | 'Stand-Up'
-  | 'Comedy Skit'
-  | 'News'
-  | 'Music Video'
-  | 'Gag Reel';
-
-export interface PlaylistItem {
-  id: string;
-  title: string;
-  category: VideoCategory;
-  start: number;
-}
 
 export const DECADE_PLAYLISTS: Record<DecadeKey, PlaylistItem[]> = {
   '1970': [
@@ -241,6 +233,62 @@ export const DECADE_PLAYLISTS: Record<DecadeKey, PlaylistItem[]> = {
       category: 'Gag Reel',
       start: 0,
     },
+    // Kids, Cartoons & Classic Silent Comedy
+    {
+      id: 't5PIuxph5AQ',
+      title: 'Johnny Sokko and His Flying Robot — Classic TV Theme',
+      category: 'Kids & Classic',
+      start: 0,
+    },
+    {
+      id: '_0a998z_G4g',
+      title: "Charlie Chaplin — The Lion's Cage (The Circus, 1928)",
+      category: 'Kids & Classic',
+      start: 0,
+    },
+    {
+      id: 'Aqy29jyMr3s',
+      title: 'Walt Disney — Steamboat Willie (1928)',
+      category: 'Kids & Classic',
+      start: 0,
+    },
+    {
+      id: 't0Q2otsqC4I',
+      title: 'Tom & Jerry — Classic Cartoon Compilation',
+      category: 'Kids & Classic',
+      start: 0,
+    },
+    {
+      id: 'iYHrd97CM8E',
+      title: 'Looney Tunes — Bugs Bunny & Pals Classics',
+      category: 'Kids & Classic',
+      start: 0,
+    },
+    {
+      id: 'pEl3-0GHyoQ',
+      title: 'Tom & Jerry — Restored Hanna-Barbera Shorts',
+      category: 'Kids & Classic',
+      start: 0,
+    },
+    // Documentaries & Interviews
+    {
+      id: 'w4wx_3XOrns',
+      title: 'NASA — Apollo 11: One Small Step on the Moon (1969)',
+      category: 'Documentary',
+      start: 0,
+    },
+    {
+      id: 'MD-a2Lz73vs',
+      title: 'The Dick Cavett Show — Spielberg, Welles & Film Secrets',
+      category: 'Interview',
+      start: 0,
+    },
+    {
+      id: 'AZhjQxn0M84',
+      title: 'The Dick Cavett Show — Alfred Hitchcock & Cinema Minds',
+      category: 'Interview',
+      start: 0,
+    },
   ],
   '1980': [
     // TV Shows & Sitcoms
@@ -402,6 +450,56 @@ export const DECADE_PLAYLISTS: Record<DecadeKey, PlaylistItem[]> = {
       category: 'Gag Reel',
       start: 0,
     },
+    // Kids, Comedy & Talk Shows
+    {
+      id: 'i4Fv8Ca_qiU',
+      title: "Didi's Comedy Show — Ep 4: Private Detective",
+      category: 'Kids & Classic',
+      start: 0,
+    },
+    {
+      id: 'iSOBPFII0no',
+      title: 'Tom & Jerry — Classic Full Episode Marathon',
+      category: 'Kids & Classic',
+      start: 0,
+    },
+    {
+      id: '_QfsnDvysJU',
+      title: "The Tonight Show (1986) — Oprah Winfrey's First Appearance",
+      category: 'Talk Show',
+      start: 0,
+    },
+    // Art, Making & Period Technology
+    {
+      id: 'oh5p5f5_-7A',
+      title: 'Bob Ross — The Joy of Painting: A Walk in the Woods (S1E1)',
+      category: 'Making & DIY',
+      start: 0,
+    },
+    {
+      id: '1tQ5XwvjPmA',
+      title: 'Steve Jobs — 1984 Macintosh Premiere',
+      category: 'Documentary',
+      start: 0,
+    },
+    {
+      id: '2B-XwPjn9YY',
+      title: 'Steve Jobs — The Lost 1984 Macintosh Intro',
+      category: 'Documentary',
+      start: 0,
+    },
+    {
+      id: 'N6UAxgzUHB0',
+      title: 'Steve Jobs — 1984 Macintosh Keynote (HD)',
+      category: 'Documentary',
+      start: 0,
+    },
+    {
+      id: 'dADUBcoEEHw',
+      title: "Carl Sagan's Cosmos — Shores of the Cosmic Ocean",
+      category: 'Documentary',
+      start: 0,
+    },
   ],
   '1990': [
     // TV Shows & Sitcoms
@@ -543,6 +641,67 @@ export const DECADE_PLAYLISTS: Record<DecadeKey, PlaylistItem[]> = {
       id: 'VlQW5vk2B-s',
       title: 'Seinfeld — Bloopers That Ruined Every Scene',
       category: 'Gag Reel',
+      start: 0,
+    },
+    // Talk Shows, Interviews, Kids & Art
+    {
+      id: 'bPFBGk22ukU',
+      title: 'Mr. Bean — The Laundry Disaster (Live Action)',
+      category: 'Kids & Classic',
+      start: 0,
+    },
+    {
+      id: 'fYDKCZZjVoo',
+      title: 'Mr. Bean — The Hotel Buffet (Live Action)',
+      category: 'Kids & Classic',
+      start: 0,
+    },
+    {
+      id: 'KSYABnUiB7o',
+      title: 'Walt Disney — Early Mickey Mouse Restored (1928–29)',
+      category: 'Kids & Classic',
+      start: 0,
+    },
+    {
+      id: 'jKlqIh4STt8',
+      title: 'Oprah Winfrey — Michael Jackson Interview (1993)',
+      category: 'Talk Show',
+      start: 0,
+    },
+    {
+      id: 'ktrSqIN9Tk0',
+      title: 'David Letterman — Robin Williams Takes Over (1993)',
+      category: 'Talk Show',
+      start: 0,
+    },
+    {
+      id: 'zOORjsrNVuo',
+      title: 'David Letterman — Robin Williams Uncut (1993)',
+      category: 'Talk Show',
+      start: 0,
+    },
+    {
+      id: 'M-vKgyHWr4I',
+      title: "David Letterman — Robin Williams' White House Visit (1998)",
+      category: 'Talk Show',
+      start: 0,
+    },
+    {
+      id: 'lLWEXRAnQd0',
+      title: 'Bob Ross — Island in the Wilderness (S29E1)',
+      category: 'Making & DIY',
+      start: 0,
+    },
+    {
+      id: 'oNC8LEj5X4U',
+      title: 'Steve Jobs — The Lost 1990 Interview',
+      category: 'Interview',
+      start: 0,
+    },
+    {
+      id: '8lNHlE6lpuE',
+      title: "Carl Sagan's Cosmos — The Harmony of the Worlds",
+      category: 'Documentary',
       start: 0,
     },
   ],
@@ -688,6 +847,37 @@ export const DECADE_PLAYLISTS: Record<DecadeKey, PlaylistItem[]> = {
       category: 'Gag Reel',
       start: 0,
     },
+    // Talk Shows, Interviews & Kids
+    {
+      id: 'Hpl_2AyiZAc',
+      title: 'Mr. Bean Animated — Monkey Car Wiper',
+      category: 'Kids & Classic',
+      start: 0,
+    },
+    {
+      id: '53GLlq8J61o',
+      title: 'Oprah Winfrey — Interviews Barack & Michelle Obama',
+      category: 'Talk Show',
+      start: 0,
+    },
+    {
+      id: 'bZW2gmc2QKE',
+      title: 'Oprah Winfrey — Candid Talk with President Obama',
+      category: 'Interview',
+      start: 0,
+    },
+    {
+      id: 'iecF1IFvwPE',
+      title: 'Jack Ma — Advice on Entrepreneurship & Failure',
+      category: 'Interview',
+      start: 0,
+    },
+    {
+      id: 'wvsMiLoE5H0',
+      title: 'David Letterman — Best of Robin Williams Moments',
+      category: 'Talk Show',
+      start: 0,
+    },
   ],
   '2010': [
     // TV Shows & Sitcoms
@@ -823,6 +1013,43 @@ export const DECADE_PLAYLISTS: Record<DecadeKey, PlaylistItem[]> = {
       id: 'dxeaCPHOImw',
       title: 'Brooklyn Nine-Nine — Season 1 Bloopers',
       category: 'Gag Reel',
+      start: 0,
+    },
+    // Cooking, Wildlife, Shark Tank & Kids
+    {
+      id: 'eLkgILAkqVI',
+      title: "MasterChef — Gordon Ramsay's Perfect Scrambled Eggs",
+      category: 'Cooking',
+      start: 0,
+    },
+    {
+      id: 'wzFlG5mt3SE',
+      title: 'MasterChef — Inspired by Julia Child (S10E5)',
+      category: 'Cooking',
+      start: 0,
+    },
+    {
+      id: 'Rv9hn4IGofM',
+      title: 'BBC Planet Earth II — Iguana vs. Snakes',
+      category: 'Documentary',
+      start: 0,
+    },
+    {
+      id: 'Zah5lZrdVcc',
+      title: 'BBC Planet Earth II — Behind the Scenes',
+      category: 'Documentary',
+      start: 0,
+    },
+    {
+      id: 't1zOk-0R6NM',
+      title: 'Shark Tank US — Pitches That Sparked Bidding Wars',
+      category: 'Shark Tank',
+      start: 0,
+    },
+    {
+      id: 'DuO0QhZU6Z8',
+      title: "Mr. Bean Animated — Mr. Bean's Coffee Shop",
+      category: 'Kids & Classic',
       start: 0,
     },
   ],
@@ -998,6 +1225,37 @@ export const DECADE_PLAYLISTS: Record<DecadeKey, PlaylistItem[]> = {
       category: 'Gag Reel',
       start: 0,
     },
+    // Making, DIY & Documentaries
+    {
+      id: '58LGFLT4lYg',
+      title: 'Primitive Technology — Firing Tiles & Brick Hut Roof',
+      category: 'Making & DIY',
+      start: 0,
+    },
+    {
+      id: 'y8o7qkmiDso',
+      title: 'Primitive Technology — Double Water Bellows',
+      category: 'Making & DIY',
+      start: 0,
+    },
+    {
+      id: 'jovm4R-HTaM',
+      title: 'Primitive Technology — Mud Mortar & Firing Roof Tiles',
+      category: 'Making & DIY',
+      start: 0,
+    },
+    {
+      id: 'sml4esdQgBY',
+      title: 'BBC Earth — Baby Iguana Chase (Planet Earth II)',
+      category: 'Documentary',
+      start: 0,
+    },
+    {
+      id: '7dT76iUvmHI',
+      title: 'Steamboat Willie (1928) — Full History & Film',
+      category: 'Documentary',
+      start: 0,
+    },
   ],
 };
 
@@ -1006,10 +1264,27 @@ export const DECADE_PLAYLISTS: Record<DecadeKey, PlaylistItem[]> = {
    ========================================================================== */
 
 const DECADE_KEYS: DecadeKey[] = ['1970', '1980', '1990', '2000', '2010', '2020'];
+const REGION_STORAGE_KEY = 'retrotube-region';
+const DAILY_EDITION_STORAGE_KEY = 'retrotube-daily-edition';
 const MAX_PLAYBACK_SECONDS = 300; // 5-minute cap per video
 const STATIC_DURATION_MS = 800; // 0.8s static transition
-const REFRESH_INTERVAL_MS = 24 * 60 * 60 * 1000; // Rotate lineup every day
 const RECOVERABLE_YT_ERROR_CODES = new Set([2, 5, 100, 101, 150]);
+
+function getPlaylistsForRegion(
+  region: RegionKey
+): Record<DecadeKey, PlaylistItem[]> {
+  return region === 'IN' ? INDIAN_DECADE_PLAYLISTS : DECADE_PLAYLISTS;
+}
+
+function readSavedRegion(): RegionKey {
+  if (typeof window === 'undefined') return 'US';
+  try {
+    const saved = window.localStorage.getItem(REGION_STORAGE_KEY);
+    return saved === 'IN' ? 'IN' : 'US';
+  } catch {
+    return 'US';
+  }
+}
 
 interface YTPlayerInstance {
   loadVideoById: (options: { videoId: string; startSeconds?: number }) => void;
@@ -1090,17 +1365,58 @@ function loadYouTubeIframeApi(): Promise<YTNamespace> {
   return ytApiPromise;
 }
 
-function getRotationCycle(timestampMs = Date.now()): number {
-  return Math.floor(timestampMs / REFRESH_INTERVAL_MS);
+function getLocalDayKey(date = new Date()): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function getRotationCycle(date = new Date()): number {
+  const utcDayMidnight = Date.UTC(
+    date.getFullYear(),
+    date.getMonth(),
+    date.getDate()
+  );
+  return Math.floor(utcDayMidnight / (24 * 60 * 60 * 1000));
+}
+
+function readSavedDailyEdition(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return window.localStorage.getItem(DAILY_EDITION_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function saveDailyEdition(dayKey: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(DAILY_EDITION_STORAGE_KEY, dayKey);
+  } catch {
+    // Ignore storage errors in restricted iframes
+  }
+}
+
+function hashSeed(input: number): number {
+  let x = (input ^ 0x9e3779b9) >>> 0;
+  x = Math.imul(x ^ (x >>> 16), 0x85ebca6b) >>> 0;
+  x = Math.imul(x ^ (x >>> 13), 0xc2b2ae35) >>> 0;
+  return (x ^ (x >>> 16)) >>> 0;
 }
 
 /**
- * Selects the active daily broadcast lineup for a decade.
- * Each category uses a sliding window so new clips rotate in while older ones
- * rotate out automatically every day.
+ * Selects the active daily broadcast lineup for a decade using the local
+ * calendar day. Every single day rotates out ~40-45% of clips and brings fresh
+ * ones into the lineup across every category.
  */
-function getActiveRotationIndices(decade: DecadeKey, cycle: number): number[] {
-  const list = DECADE_PLAYLISTS[decade];
+function getActiveRotationIndices(
+  decade: DecadeKey,
+  cycle: number,
+  region: RegionKey = 'US'
+): number[] {
+  const list = getPlaylistsForRegion(region)[decade];
   const byCategory = new Map<VideoCategory, number[]>();
 
   list.forEach((item, idx) => {
@@ -1113,20 +1429,41 @@ function getActiveRotationIndices(decade: DecadeKey, cycle: number): number[] {
   });
 
   const activeSet = new Set<number>();
+  const singletons: number[] = [];
+
   for (const group of byCategory.values()) {
     const count = group.length;
-    if (count <= 1) {
-      group.forEach((idx) => activeSet.add(idx));
+    if (count === 1) {
+      singletons.push(group[0]);
       continue;
     }
 
     const activeCount =
-      count === 2 ? 1 : Math.max(1, Math.ceil(count * 0.65));
+      count === 2 ? 1 : Math.max(1, Math.round(count * 0.58));
     const offset = ((cycle % count) + count) % count;
 
     for (let i = 0; i < activeCount; i++) {
       activeSet.add(group[(offset + i) % count]);
     }
+  }
+
+  // Also rotate singleton categories every day when there are multiple of them
+  if (singletons.length <= 1) {
+    singletons.forEach((idx) => activeSet.add(idx));
+  } else {
+    const rankedSingletons = [...singletons].sort(
+      (a, b) =>
+        hashSeed(cycle * 31 + a * 17 + decade.charCodeAt(2)) -
+        hashSeed(cycle * 31 + b * 17 + decade.charCodeAt(2))
+    );
+    const keepCount = Math.max(1, Math.round(singletons.length * 0.6));
+    for (let i = 0; i < keepCount; i++) {
+      activeSet.add(rankedSingletons[i]);
+    }
+  }
+
+  if (activeSet.size === 0 && list.length > 0) {
+    activeSet.add(((cycle % list.length) + list.length) % list.length);
   }
 
   return Array.from(activeSet).sort((a, b) => a - b);
@@ -1136,10 +1473,11 @@ function getFilteredIndices(
   decade: DecadeKey,
   channel: ChannelFilter,
   shuffle: boolean,
-  cycle = getRotationCycle()
+  cycle = getRotationCycle(),
+  region: RegionKey = 'US'
 ): number[] {
-  const list = DECADE_PLAYLISTS[decade];
-  const rotatingIndices = getActiveRotationIndices(decade, cycle);
+  const list = getPlaylistsForRegion(region)[decade];
+  const rotatingIndices = getActiveRotationIndices(decade, cycle, region);
 
   const matched = rotatingIndices.filter(
     (idx) => channel === 'ALL' || list[idx].category === channel
@@ -1159,6 +1497,22 @@ function getFilteredIndices(
     [indices[i], indices[j]] = [indices[j], indices[i]];
   }
   return indices;
+}
+
+function buildQueuesForRegion(
+  region: RegionKey,
+  channel: ChannelFilter,
+  shuffle: boolean,
+  cycle: number
+): Record<DecadeKey, number[]> {
+  return {
+    '1970': getFilteredIndices('1970', channel, shuffle, cycle, region),
+    '1980': getFilteredIndices('1980', channel, shuffle, cycle, region),
+    '1990': getFilteredIndices('1990', channel, shuffle, cycle, region),
+    '2000': getFilteredIndices('2000', channel, shuffle, cycle, region),
+    '2010': getFilteredIndices('2010', channel, shuffle, cycle, region),
+    '2020': getFilteredIndices('2020', channel, shuffle, cycle, region),
+  };
 }
 
 function formatVolumeBar(volume: number): string {
@@ -1187,6 +1541,22 @@ function channelShortLabel(channel: ChannelFilter): string {
       return 'MUSIC';
     case 'Gag Reel':
       return 'GAGS';
+    case 'Doordarshan':
+      return 'DD';
+    case 'Interview':
+      return 'INTV';
+    case 'Talk Show':
+      return 'TALK';
+    case 'Cooking':
+      return 'COOK';
+    case 'Documentary':
+      return 'DOC';
+    case 'Making & DIY':
+      return 'DIY';
+    case 'Kids & Classic':
+      return 'KIDS';
+    case 'Shark Tank':
+      return 'PITCH';
     default:
       return 'ALL';
   }
@@ -1198,6 +1568,7 @@ export default function App() {
   const [powerTransition, setPowerTransition] = useState<
     'idle' | 'turning-off' | 'turning-on'
   >('idle');
+  const [region, setRegion] = useState<RegionKey>(() => readSavedRegion());
   const [activeDecade, setActiveDecade] = useState<DecadeKey>(() => {
     const pick = Math.floor(Math.random() * DECADE_KEYS.length);
     return DECADE_KEYS[pick];
@@ -1211,15 +1582,9 @@ export default function App() {
   const [queuesByDecade, setQueuesByDecade] = useState<
     Record<DecadeKey, number[]>
   >(() => {
+    const initialRegion = readSavedRegion();
     const cycle = getRotationCycle();
-    return {
-      '1970': getFilteredIndices('1970', 'ALL', true, cycle),
-      '1980': getFilteredIndices('1980', 'ALL', true, cycle),
-      '1990': getFilteredIndices('1990', 'ALL', true, cycle),
-      '2000': getFilteredIndices('2000', 'ALL', true, cycle),
-      '2010': getFilteredIndices('2010', 'ALL', true, cycle),
-      '2020': getFilteredIndices('2020', 'ALL', true, cycle),
-    };
+    return buildQueuesForRegion(initialRegion, 'ALL', true, cycle);
   });
 
   const [volume, setVolume] = useState(60);
@@ -1244,6 +1609,7 @@ export default function App() {
 
   const stateRef = useRef({
     isPoweredOn,
+    region,
     activeDecade,
     activeChannel,
     queuePosition,
@@ -1257,6 +1623,7 @@ export default function App() {
 
   stateRef.current = {
     isPoweredOn,
+    region,
     activeDecade,
     activeChannel,
     queuePosition,
@@ -1268,46 +1635,63 @@ export default function App() {
     noSignal,
   };
 
+  const activePlaylists = useMemo(
+    () => getPlaylistsForRegion(region),
+    [region]
+  );
   const currentQueue = queuesByDecade[activeDecade];
   const currentVideoIndex = currentQueue[queuePosition % currentQueue.length] ?? 0;
   const currentVideo = useMemo(
-    () => DECADE_PLAYLISTS[activeDecade][currentVideoIndex],
-    [activeDecade, currentVideoIndex]
+    () =>
+      activePlaylists[activeDecade][currentVideoIndex] ??
+      activePlaylists[activeDecade][0],
+    [activeDecade, activePlaylists, currentVideoIndex]
   );
 
   // Freeze initial randomly picked video for the mount effect
   const initialSelectionRef = useRef({
     decade: activeDecade,
+    region,
     video: currentVideo,
     total: currentQueue.length,
   });
 
-  // Automatically refresh queues whenever a new daily rotation cycle begins
+  // Automatically refresh queues whenever a new local calendar day begins
   useEffect(() => {
+    const todayKey = getLocalDayKey();
+    const lastSavedDay = readSavedDailyEdition();
+    if (lastSavedDay !== todayKey) {
+      saveDailyEdition(todayKey);
+      if (lastSavedDay) {
+        showOsdRef.current('DAILY REFRESH', 'FRESH LINEUP LOADED', 'amber', 3200);
+      }
+    }
+
     const checkRotationRollover = () => {
       const latestCycle = getRotationCycle();
+      const latestDayKey = getLocalDayKey();
       if (latestCycle === rotationCycle) return;
+      saveDailyEdition(latestDayKey);
       setRotationCycle(latestCycle);
-      setQueuesByDecade(() => {
-        const refreshed = {} as Record<DecadeKey, number[]>;
-        for (const decade of DECADE_KEYS) {
-          refreshed[decade] = getFilteredIndices(
-            decade,
-            activeChannel,
-            shuffleEnabled,
-            latestCycle
-          );
-        }
-        return refreshed;
-      });
+      setQueuesByDecade(
+        buildQueuesForRegion(
+          stateRef.current.region,
+          activeChannel,
+          shuffleEnabled,
+          latestCycle
+        )
+      );
       setQueuePosition(0);
+      showOsdRef.current('DAILY REFRESH', 'FRESH LINEUP LOADED', 'amber', 3200);
     };
 
-    const intervalId = window.setInterval(checkRotationRollover, 60 * 60 * 1000);
+    const intervalId = window.setInterval(checkRotationRollover, 15 * 60 * 1000);
     window.addEventListener('visibilitychange', checkRotationRollover);
+    window.addEventListener('focus', checkRotationRollover);
     return () => {
       window.clearInterval(intervalId);
       window.removeEventListener('visibilitychange', checkRotationRollover);
+      window.removeEventListener('focus', checkRotationRollover);
     };
   }, [activeChannel, rotationCycle, shuffleEnabled]);
 
@@ -1343,12 +1727,13 @@ export default function App() {
       osdPrimary: string,
       osdTone: 'green' | 'amber' = 'green',
       staticMs = STATIC_DURATION_MS,
-      shouldAutoPlaySound = true
+      shouldAutoPlaySound = true,
+      targetRegion: RegionKey = stateRef.current.region
     ) => {
-      const playlist = DECADE_PLAYLISTS[decade];
+      const playlist = getPlaylistsForRegion(targetRegion)[decade];
       const safePos = ((nextPos % queue.length) + queue.length) % queue.length;
       const itemIndex = queue[safePos];
-      const item = playlist[itemIndex];
+      const item = playlist[itemIndex] ?? playlist[0];
 
       isAdvancingRef.current = true;
       setNoSignal(false);
@@ -1407,6 +1792,7 @@ export default function App() {
     ) => {
       const {
         activeDecade: decade,
+        region: activeRegion,
         queuePosition: pos,
         queuesByDecade: queues,
       } = stateRef.current;
@@ -1427,7 +1813,16 @@ export default function App() {
         consecutiveErrorsRef.current = 0;
       }
 
-      tuneToQueuePosition(decade, queues[decade], pos + direction, label, tone, duration, true);
+      tuneToQueuePosition(
+        decade,
+        queues[decade],
+        pos + direction,
+        label,
+        tone,
+        duration,
+        true,
+        activeRegion
+      );
     },
     [tuneToQueuePosition]
   );
@@ -1440,8 +1835,12 @@ export default function App() {
   // Initialize YouTube IFrame API player once
   useEffect(() => {
     let isMounted = true;
-    const { decade: startDecade, video: startVideo, total: startTotal } =
-      initialSelectionRef.current;
+    const {
+      decade: startDecade,
+      region: startRegion,
+      video: startVideo,
+      total: startTotal,
+    } = initialSelectionRef.current;
 
     loadYouTubeIframeApi()
       .then((YT) => {
@@ -1476,7 +1875,7 @@ export default function App() {
                 player.playVideo();
               }
               showOsdRef.current(
-                `CH ${startDecade}`,
+                startRegion === 'IN' ? `IN · ${startDecade}` : `CH ${startDecade}`,
                 `01/${String(startTotal).padStart(2, '0')} · ${startVideo.category.toUpperCase()}`,
                 'green',
                 2800
@@ -1491,7 +1890,7 @@ export default function App() {
                     setIsMuted(true);
                     player.playVideo();
                     showOsdRef.current(
-                      `CH ${startDecade}`,
+                      startRegion === 'IN' ? `IN · ${startDecade}` : `CH ${startDecade}`,
                       'MUTED · TAP SCREEN',
                       'amber',
                       3400
@@ -1718,7 +2117,8 @@ export default function App() {
         decade,
         activeChannel,
         shuffleEnabled,
-        latestCycle
+        latestCycle,
+        region
       );
       setQueuesByDecade((prev) => ({
         ...prev,
@@ -1728,14 +2128,72 @@ export default function App() {
         decade,
         freshQueue,
         0,
-        `CH ${decade}`,
+        region === 'IN' ? `IN · ${decade}` : `CH ${decade}`,
         'green',
         STATIC_DURATION_MS,
-        true
+        true,
+        region
       );
     },
-    [activeChannel, isPoweredOn, rotationCycle, shuffleEnabled, tuneToQueuePosition]
+    [
+      activeChannel,
+      isPoweredOn,
+      region,
+      rotationCycle,
+      shuffleEnabled,
+      tuneToQueuePosition,
+    ]
   );
+
+  const handleToggleRegion = useCallback(() => {
+    unlockRetroAudio();
+    const nextRegion: RegionKey = region === 'US' ? 'IN' : 'US';
+    consecutiveErrorsRef.current = 0;
+
+    setRegion(nextRegion);
+    try {
+      window.localStorage.setItem(REGION_STORAGE_KEY, nextRegion);
+    } catch {
+      // Ignore storage errors in restricted iframes
+    }
+
+    const latestCycle = getRotationCycle();
+    if (latestCycle !== rotationCycle) {
+      setRotationCycle(latestCycle);
+    }
+    const nextQueues = buildQueuesForRegion(
+      nextRegion,
+      activeChannel,
+      shuffleEnabled,
+      latestCycle
+    );
+    setQueuesByDecade(nextQueues);
+
+    playLeverSwitch(stateRef.current.volume, stateRef.current.isMuted);
+
+    if (isPoweredOn) {
+      tuneToQueuePosition(
+        activeDecade,
+        nextQueues[activeDecade],
+        0,
+        nextRegion === 'IN' ? `IN · ${activeDecade}S` : `US · ${activeDecade}S`,
+        nextRegion === 'IN' ? 'amber' : 'green',
+        STATIC_DURATION_MS,
+        true,
+        nextRegion
+      );
+    } else {
+      setQueuePosition(0);
+    }
+  }, [
+    activeChannel,
+    activeDecade,
+    isPoweredOn,
+    region,
+    rotationCycle,
+    shuffleEnabled,
+    tuneToQueuePosition,
+  ]);
 
   const handleNextChannel = useCallback(() => {
     unlockRetroAudio();
@@ -1893,6 +2351,8 @@ export default function App() {
             decadeLabel={activeDecade}
             elapsedSeconds={elapsedSeconds}
             maxSeconds={MAX_PLAYBACK_SECONDS}
+            region={region}
+            onToggleRegion={handleToggleRegion}
             onQuickPowerOn={handleTogglePower}
             onScreenClick={handleScreenClick}
           />
