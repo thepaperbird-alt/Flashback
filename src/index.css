@@ -531,6 +531,29 @@
   display: none;
 }
 
+.tv-tuner-header {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+}
+
+.tv-tuner-header > :first-child {
+  justify-self: start;
+}
+
+.tv-tuner-header > :last-child {
+  justify-self: end;
+}
+
+.lever-slot-vertical {
+  display: flex;
+  justify-self: center;
+}
+
+.lever-slot-horizontal {
+  display: none;
+}
+
 .tv-tuner-grid {
   display: grid;
   grid-template-columns: 1fr;
@@ -667,6 +690,20 @@
   }
 
   .tv-speaker-bottom {
+    display: flex;
+  }
+
+  .tv-tuner-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .lever-slot-vertical {
+    display: none;
+  }
+
+  .lever-slot-horizontal {
     display: flex;
   }
 }

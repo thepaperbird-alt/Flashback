@@ -6,6 +6,8 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
+import type { RegionKey } from '../data/indianPlaylists';
+import { RegionLeverSwitch } from './RegionLeverSwitch';
 
 export type DecadeKey = '1970' | '1980' | '1990' | '2000' | '2010' | '2020';
 export type ChannelFilter =
@@ -34,6 +36,8 @@ interface RemoteControlProps {
   isPoweredOn: boolean;
   isMuted: boolean;
   crtFilterEnabled: boolean;
+  region: RegionKey;
+  onToggleRegion: () => void;
   onTogglePower: () => void;
   onToggleMute: () => void;
   onSelectDecade: (decade: DecadeKey) => void;
@@ -50,6 +54,8 @@ export function RemoteControl({
   isPoweredOn,
   isMuted,
   crtFilterEnabled,
+  region,
+  onToggleRegion,
   onTogglePower,
   onToggleMute,
   onSelectDecade,
@@ -77,11 +83,17 @@ export function RemoteControl({
         <span aria-hidden="true" className="screw-head absolute bottom-1.5 left-1.5" />
         <span aria-hidden="true" className="screw-head absolute bottom-1.5 right-1.5" />
 
-        {/* Engraved Panel Header */}
-        <div className="mb-2 flex items-center justify-between border-b border-black/70 px-0.5 pb-1 shadow-[0_1px_0_rgba(255,240,215,0.08)]">
+        {/* Engraved Panel Header (hosts centered US/IN lever in vertical view) */}
+        <div className="tv-tuner-header mb-2 border-b border-black/70 px-0.5 pb-1.5 shadow-[0_1px_0_rgba(255,240,215,0.08)]">
           <span className="font-mono text-[8.5px] font-medium tracking-[0.18em] text-[#b9ad99]">
             TUNER
           </span>
+          <div className="lever-slot-vertical items-center justify-center pt-1.5">
+            <RegionLeverSwitch
+              region={region}
+              onToggleRegion={onToggleRegion}
+            />
+          </div>
           <span className="font-mono text-[8.5px] tracking-[0.12em] text-[#8f8574] tabular-nums">
             {!isPoweredOn ? 'OFF' : activeDecade}
           </span>
@@ -243,6 +255,14 @@ export function RemoteControl({
                   CRT FX
                 </span>
               </button>
+            </div>
+
+            {/* Horizontal-view US/IN Lever Switch directly under CRT FX */}
+            <div className="lever-slot-horizontal mt-1 w-full flex-col items-center border-t border-black/70 pt-4 shadow-[inset_0_1px_0_rgba(255,240,215,0.08)]">
+              <RegionLeverSwitch
+                region={region}
+                onToggleRegion={onToggleRegion}
+              />
             </div>
           </div>
         </div>

@@ -1,6 +1,5 @@
 import { useEffect, useState, type ReactNode, type RefObject } from 'react';
 import type { RegionKey } from '../data/indianPlaylists';
-import { RegionLeverSwitch } from './RegionLeverSwitch';
 import { StaticNoiseCanvas } from './StaticNoiseCanvas';
 
 export interface OsdMessage {
@@ -27,7 +26,6 @@ interface CrtTelevisionProps {
   elapsedSeconds: number;
   maxSeconds: number;
   region: RegionKey;
-  onToggleRegion: () => void;
   onQuickPowerOn: () => void;
   onScreenClick: () => void;
 }
@@ -56,7 +54,6 @@ export function CrtTelevision({
   elapsedSeconds,
   maxSeconds,
   region,
-  onToggleRegion,
   onQuickPowerOn,
   onScreenClick,
 }: CrtTelevisionProps) {
@@ -320,7 +317,7 @@ export function CrtTelevision({
             </div>
           </div>
 
-          {/* Lower Front Trim Bar: RCA Jacks, Riveted Brass Nameplate & Jewel Pilot Lamp */}
+          {/* Lower Front Trim Bar: RCA Jacks, IR Window & Jewel Pilot Lamp */}
           <div className="tv-front-trim mt-3.5 flex items-center justify-between gap-4 border-t border-black/65 px-1 pt-3 shadow-[inset_0_1px_0_rgba(255,240,215,0.12)] sm:mt-4 sm:px-3 sm:pt-3.5">
             {/* Left: Recessed Analog RCA Jacks & Molded Vent Slots */}
             <div className="flex items-center gap-3" aria-hidden="true">
@@ -330,14 +327,6 @@ export function CrtTelevision({
                 <span className="h-3 w-3 rounded-full border border-zinc-400/50 bg-[#ad2b26] shadow-[inset_0_2px_3px_rgba(0,0,0,0.95)]" />
               </div>
               <div className="chassis-vents h-2.5 w-14 rounded-xs border border-black/75 sm:w-20" />
-            </div>
-
-            {/* Center: Physical Riveted US / IN Rotary Lever Switch */}
-            <div className="relative flex flex-col items-center">
-              <RegionLeverSwitch
-                region={region}
-                onToggleRegion={onToggleRegion}
-              />
             </div>
 
             {/* Right: Smoked Acrylic IR Window & Physical Jewel Power Lamp */}

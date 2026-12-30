@@ -2328,6 +2328,8 @@ export default function App() {
                 isPoweredOn={isPoweredOn}
                 isMuted={isMuted}
                 crtFilterEnabled={crtFilterEnabled}
+                region={region}
+                onToggleRegion={handleToggleRegion}
                 onTogglePower={handleTogglePower}
                 onToggleMute={handleToggleMute}
                 onSelectDecade={handleSelectDecade}
@@ -2352,7 +2354,6 @@ export default function App() {
             elapsedSeconds={elapsedSeconds}
             maxSeconds={MAX_PLAYBACK_SECONDS}
             region={region}
-            onToggleRegion={handleToggleRegion}
             onQuickPowerOn={handleTogglePower}
             onScreenClick={handleScreenClick}
           />
